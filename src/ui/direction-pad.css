@@ -1,0 +1,23 @@
+#direction-pad{display:grid;grid-template-columns:repeat(3,var(--cell));grid-template-rows:repeat(2,var(--cell));gap:var(--gap);}
+
+#direction-pad button span{font-size:22px;line-height:1}
+
+#direction-pad {
+      display: grid;
+      grid-template-columns: repeat(3, var(--cell));
+      grid-template-rows: repeat(2, var(--cell));
+      gap: var(--gap);
+    }
+
+#direction-pad.aim-mode .direction-button { background:#ede9fe; }
+
+#direction-pad.aim-mode [data-direction="D"] { outline:2px solid #6d28d9; outline-offset:1px; }
+
+#direction-pad button {
+  width: var(--cell);
+  height: var(--cell);
+  flex: 0 0 var(--cell);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

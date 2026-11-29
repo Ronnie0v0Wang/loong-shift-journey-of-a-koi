@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KOI SHIFT · Everything Shifts · V5</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <!-- GAME_STYLES -->
+</head>
+<body class="season-0 flex flex-col items-center justify-between py-2 px-2 sm:px-4">
+  <!-- Ambient Season Canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Global Drag Marquee -->
+  <div id="marquee-box"></div>
+
+  <!-- =========================================================================
+       TOP HUD: TITLE, META BAR (Season / ??? / ♪), SHIFT WORD BAR, & CONTROLS
+       ========================================================================= -->
+  <header class="relative z-20 w-full max-w-5xl flex flex-col items-center gap-2">
+    <!-- Top Row: Title + Quick Actions -->
+    <div class="w-full flex flex-wrap items-center justify-between gap-2 bg-white/85 backdrop-blur-md px-3 py-2 rounded-2xl border-2 border-slate-900 shadow-[0_4px_0_#0f172a]">
+      <div class="flex items-center gap-2.5 cursor-pointer" id="game-title-trigger" title="KOI SHIFT · Everything Shifts">
+        <div class="w-9 h-9 rounded-xl bg-amber-400 border-2 border-slate-900 flex items-center justify-center shadow-[0_2px_0_#0f172a]">
+          <!-- Mini Fez Koi Icon -->
+          <svg viewBox="0 0 16 16" class="w-7 h-7" shape-rendering="crispEdges">
+            <rect x="7" y="1" width="3" height="3" fill="#dc2626"/>
+            <rect x="8" y="0" width="2" height="1" fill="#facc15"/>
+            <rect x="5" y="4" width="7" height="6" fill="#ef4444"/>
+            <rect x="2" y="5" width="3" height="4" fill="#fca5a5"/>
+            <rect x="9" y="5" width="2" height="2" fill="#ffffff"/>
+            <rect x="10" y="6" width="1" height="1" fill="#0f172a"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="pixel-font text-[10px] sm:text-xs text-slate-900 leading-tight">KOI SHIFT</h1>
+          <p class="text-[11px] font-extrabold text-amber-700 tracking-wide">Everything Shifts · <span id="stage-subtitle">01 · Spring</span></p>
+        </div>
+      </div>
+
+      <!-- Koi Growth Telemetry Pill -->
+      <div class="flex items-center gap-2 bg-slate-900 text-amber-300 px-3 py-1.5 rounded-xl border border-amber-500/40 text-xs font-bold">
+        <div class="flex items-center gap-1.5" title="Eat Bait Fish to grow. Match the size shown in Target Vision.">
+          <span id="koi-size-badge" class="font-black tracking-wide">SIZE 1/2</span>
+          <span id="koi-size-pips" class="inline-flex items-center gap-0.5" aria-label="Koi growth progress"></span>
+          <span id="koi-size-goal" class="text-[9px] font-black text-amber-200">1 MORE FISH</span>
+        </div>
+        <span class="text-slate-600">|</span>
+        <span id="koi-gold-badge" title="Golden Cultivation Tier">Gold Lv.0</span>
+        <span class="text-slate-600">|</span>
+        <span id="bpm-badge" class="text-sky-300" title="Tap ♪ to raise tempo; Shift+tap to lower it. Only the Koi is slowed by Rapid Current.">84 BPM</span>
+      </div>
+
+      <!-- Utility Buttons -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-undo" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-100 active:translate-y-0.5 border-2 border-slate-900 font-extrabold text-xs shadow-[0_2px_0_#0f172a]" title="Undo (Z)">Undo [Z]</button>
+        <button id="btn-restart" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 active:translate-y-0.5 border-2 border-slate-900 font-extrabold text-xs shadow-[0_2px_0_#0f172a]" title="Restart Stage (R)">Reset [R]</button>
+        <button id="btn-hint" class="px-2.5 py-1.5 rounded-xl bg-amber-300 hover:bg-amber-400 active:translate-y-0.5 border-2 border-slate-900 font-extrabold text-xs shadow-[0_2px_0_#0f172a]" title="Cultivation Hint">Hint</button>
+        <button id="btn-mute" class="px-2.5 py-1.5 rounded-xl bg-sky-200 hover:bg-sky-300 active:translate-y-0.5 border-2 border-slate-900 font-extrabold text-xs shadow-[0_2px_0_#0f172a]" title="Toggle Audio">🔊</button>
+      </div>
+    </div>
+
+    <!-- Second Row: Uniform Cell Meta Bar + S H I F T Word Forge Bar -->
+    <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 bg-white/80 backdrop-blur-md px-3 py-2 rounded-2xl border-2 border-slate-900 shadow-[0_4px_0_#0f172a]">
+      <!-- Meta Functional Cells (Season / ??? / ♪) -->
+      <div class="flex flex-col items-center gap-1">
+        <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">World Meta</span>
+        <div id="meta-bar" class="flex items-center gap-[var(--gap)]"></div>
+      </div>
+
+      <div class="h-10 w-0.5 bg-slate-300 hidden sm:block"></div>
+
+      <!-- S H I F T Talisman Recipe Cells -->
+      <div class="flex flex-col items-center gap-1">
+        <div id="word-controls" class="flex items-center gap-2">
+          <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">Talisman Forge (SHIFT Recipes)</span>
+          <button id="btn-reset-word" class="text-[9px] font-extrabold text-amber-700 hover:underline">Reset Word</button>
+          <div id="word-shift-controls" class="hidden flex gap-1" role="group" aria-label="Shift selected letters">
+            <button type="button" class="word-shift" id="btn-forge-left" aria-label="Shift the selected letters left">←</button>
+            <button type="button" class="word-shift" id="btn-forge-right" aria-label="Shift the selected letters right">→</button>
+          </div>
+        </div>
+        <div id="word-bar" class="flex items-center gap-[var(--gap)]"></div>
+      </div>
+
+      <!-- Talisman Pouch Status -->
+      <div id="talisman-pouch-pill" class="flex items-center gap-2 bg-slate-900 text-amber-300 border-2 border-amber-500 px-3 py-1.5 rounded-xl transition-all">
+        <span id="pouch-icon" class="text-sm">⚖️</span>
+        <div class="text-left">
+          <div id="pouch-name" class="pixel-font text-[8px] text-amber-300">TALISMAN POUCH: EMPTY</div>
+          <div id="pouch-desc" class="text-[10px] font-bold text-slate-300">Forge HIT / FIT / FISH, then aim and cast</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dev Backdoor Strip (Hidden by default, toggled by 5x click on title) -->
+    <!-- [DEV_BACKDOOR_START] -->
+    <div id="dev-backdoor-bar" class="hidden flex-wrap items-center justify-center gap-1.5 bg-slate-900 text-emerald-300 px-3 py-1.5 rounded-xl border-2 border-emerald-500 text-[10px] font-mono">
+      <span class="font-bold text-emerald-400">DEV:</span>
+      <button data-dev-lvl="0" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded border border-emerald-600">01·SPR</button>
+      <button data-dev-lvl="1" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded border border-emerald-600">02·SUM</button>
+      <button data-dev-lvl="2" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded border border-emerald-600">03·AUT</button>
+      <button data-dev-lvl="3" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded border border-emerald-600">04·WIN</button>
+      <button data-dev-lvl="4" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded border border-emerald-600">05·1000Y</button>
+      <button id="btn-dev-max" class="px-2 py-0.5 bg-amber-600 text-white hover:bg-amber-500 rounded font-bold">MAX KOI</button>
+    </div>
+    <!-- [DEV_BACKDOOR_END] -->
+  </header>
+
+  <!-- =========================================================================
+       CENTER ARENA: FLOATING VOXEL ISLANDS (CURRENT POND vs TARGET VISION)
+       ========================================================================= -->
+  <main id="arena" class="relative z-10 flex-1 w-full max-w-5xl flex flex-col items-center justify-center my-2 gap-3">
+    <!-- Story beat: one short English line per season, tied to the current puzzle. -->
+    <div id="story-caption" class="story-caption" role="status" aria-live="polite"></div>
+    <p id="spring-guide" class="hidden"></p>
+
+    <!-- Toast Feedback Banner -->
+    <div id="toast-banner" class="min-h-[30px] px-4 py-1 rounded-full bg-slate-900/90 text-amber-200 border border-amber-400/50 text-xs font-bold flex items-center gap-2 shadow-lg transition-all duration-200">
+      <span id="toast-icon">✨</span>
+      <span id="toast-text">Use arrows to move. SPACE casts a loaded talisman only.</span>
+    </div>
+
+    <!-- Dual Voxel Islands Container -->
+    <div id="islands-wrapper" class="flex flex-wrap items-center justify-center gap-6 sm:gap-10 px-2">
+      <!-- Current Pond Island -->
+      <div class="flex flex-col items-center gap-2">
+        <div class="flex flex-wrap justify-center items-center gap-2 bg-white/85 px-3 py-1 rounded-full border-2 border-slate-900 shadow-[0_2px_0_#0f172a]">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-slate-900"></span>
+          <span class="pixel-font text-[9px] text-slate-900" id="current-board-label">CURRENT POND</span>
+          <span id="sundial-status" class="hidden pixel-font text-[6px] text-violet-950 bg-violet-100 px-2 py-1 rounded-full border border-violet-400" role="status" aria-live="polite"></span>
+        </div>
+        <div class="voxel-island" id="current-island">
+          <div id="current-grid" class="board-grid"></div>
+        </div>
+        <div id="current-inspect" class="tile-inspector" aria-live="polite"></div>
+        <div id="winter-direction-slot" class="hidden"></div>
+      </div>
+
+      <!-- Target Preview Island (Hidden on Stage 05 Millennium) -->
+      <div id="target-island-wrapper" class="flex flex-col items-center gap-2">
+        <div class="flex items-center gap-2 bg-white/85 px-3 py-1 rounded-full border-2 border-slate-900 shadow-[0_2px_0_#0f172a]">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-900"></span>
+          <span class="pixel-font text-[9px] text-slate-900" id="target-board-label">TARGET VISION</span>
+        </div>
+        <div class="voxel-island preview-island">
+          <div id="target-grid" class="board-grid"></div>
+        </div>
+        <div id="target-inspect" class="tile-inspector"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- =========================================================================
+       BOTTOM ACTION DIAL: 2 UNIFORM CELLS ([DIRECTIONAL SHIFT] [TALISMAN POUCH]) + FIRE
+       ========================================================================= -->
+  <footer class="relative z-20 w-full max-w-3xl flex flex-col items-center gap-1.5">
+    <div class="flex items-center justify-center gap-3 sm:gap-4 bg-white/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-slate-900 shadow-[0_5px_0_#0f172a]">
+      <div id="footer-direction-slot">
+        <!-- DIRECTION_CONTROLS -->
+      </div>
+      <div class="flex flex-col items-center gap-1">
+        <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">POUCH</span>
+        <div id="dial-bar" class="flex items-center gap-[var(--gap)]"></div>
+      </div>
+
+      <!-- SPACE is exclusively the talisman cast action -->
+      <button id="btn-fire-shift" class="h-[var(--cell)] px-4 sm:px-5 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 active:translate-y-0.5 border-2 border-slate-900 shadow-[0_3px_0_#0f172a] flex flex-col items-center justify-center cursor-pointer transition-transform disabled:opacity-45 disabled:cursor-not-allowed disabled:grayscale">
+        <span class="pixel-font text-[10px] sm:text-xs text-slate-950">CAST</span>
+        <span class="text-[9px] font-extrabold text-amber-950">[SPACE]</span>
+      </button>
+    </div>
+
+    <!-- Micro Legend: every input has one job -->
+    <div class="flex flex-col items-center gap-1 text-center">
+      <div class="text-[11px] font-bold text-slate-900/80 bg-white/60 px-3 py-0.5 rounded-full backdrop-blur-sm">
+        <kbd class="px-1 bg-white rounded border border-slate-400">↑ ↓ ← →</kbd> or <kbd class="px-1 bg-white rounded border border-slate-400">W A S D</kbd> move · On the word bar, <kbd class="px-1 bg-white rounded border border-slate-400">← →</kbd> forge recipes
+      </div>
+      <div class="text-[10px] font-bold text-slate-900/75 bg-white/50 px-3 py-0.5 rounded-full backdrop-blur-sm">
+        <kbd class="px-1 bg-white rounded border border-slate-400">SPACE</kbd> casts a loaded talisman ONLY · Tap <kbd class="px-1 bg-white rounded border border-slate-400">Season / 1000Y</kbd> to enter · Tap <kbd class="px-1 bg-white rounded border border-slate-400">♪</kbd> to raise tempo; Shift+tap or right-click / long-press to lower · <kbd class="px-1 bg-white rounded border border-slate-400">[ ]</kbd> cycle talismans
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       MODALS: HINT DIALOG & 1,000-YEAR GOLDEN DRAGON ASCENSION VICTORY
+       ========================================================================= -->
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-950/65 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white border-4 border-slate-900 rounded-3xl max-w-md w-full p-5 shadow-[0_10px_0_#0f172a] flex flex-col items-center text-center gap-3 forge-banner">
+      <div id="modal-art" class="w-28 h-28 flex items-center justify-center"></div>
+      <h2 id="modal-title" class="pixel-font text-sm text-slate-900 leading-relaxed">ASCENSION COMPLETE!</h2>
+      <p id="modal-body" class="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed"></p>
+      <div id="modal-steps" class="w-full text-left bg-amber-50 border-2 border-amber-300 rounded-xl p-3 text-xs font-bold text-amber-950 space-y-1 hidden"></div>
+      <button id="btn-modal-close" class="mt-1 px-6 py-2.5 bg-amber-400 hover:bg-amber-300 border-2 border-slate-900 rounded-xl font-extrabold text-xs shadow-[0_3px_0_#0f172a]">
+        Continue Cultivation
+      </button>
+    </div>
+  </div>
+
+  <!-- GAME_SCRIPTS -->
+</body>
+</html>
