@@ -8,7 +8,7 @@ At the first gate, it’s too hungry to jump. At the second gate, the current pu
 
 Turn the world to find words hidden in the landscape, then use them to change the river. And if you find your way back to the falls, take a look beneath the pond. There’s a part of the story you haven’t heard yet.
 
-[Start at the Lower Gate](index.html) and continue through all three gates. Enter the Time Gate after the three-gate journey to unlock Look beneath.
+[Start at the Lower Gate](https://ronnie0v0wang.github.io/loong-shift-journey-of-a-koi/) and continue through all three gates. Enter the Time Gate after the three-gate journey to unlock Look beneath.
 
 ## Controls
 
