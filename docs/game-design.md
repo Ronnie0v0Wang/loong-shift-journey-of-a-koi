@@ -14,7 +14,7 @@ Drag to orbit in 3D. A tier turn carries its water, lettering, fish, and current
 
 ## Unlock and feedback
 
-Clear Lower, Middle, and Upper Gate in one campaign, then enter the Time Gate at Upper Gate to return to Lower Gate. The unlock is saved in the current browser. The developer URL parameter can open a fresh board for any gate and journey.
+Clear Lower, Middle, and Upper Gate in one campaign, then enter the Time Gate at Upper Gate to return to Lower Gate. The unlock is saved in the current browser. Opening the campaign starts the first journey. After unlocking, players can explicitly select Start return journey at Lower Gate. The developer URL parameter can open a fresh board for any gate and journey.
 
 Give players the word they are trying to find, show the current action on screen, and highlight only valid placement tiles. Let players cancel a carried object or an armed strike and retry. A wrong tier turn can be reversed. Replaying a chapter resets its puzzle state.
 

@@ -5,8 +5,9 @@
   const clearedGates=new Set();
   const secondRunKey='koi-shift-second-journey';
   let secondJourney=debugMatch?.[2]==='2';
+  let returnUnlocked=false;
   if(!debugMatch) {
-    try { secondJourney=localStorage.getItem(secondRunKey)==='unlocked'; } catch {}
+    try { returnUnlocked=localStorage.getItem(secondRunKey)==='unlocked'; } catch {}
   }
   function stageFor(index) {
     const stage=voxelStages[index];
@@ -282,11 +283,19 @@
     loadLetters();
     reset();
   }
+  const returnJourney=document.getElementById('return-journey');
+  returnJourney.addEventListener('click',()=>{
+    if(!returnUnlocked||debugMatch||secondJourney||stageIndex!==0) return;
+    secondJourney=true;
+    clearedGates.clear();
+    loadStage(0);
+  });
   const timeGate=document.getElementById('time-gate');
   timeGate.addEventListener('click',()=>{
     if(!canEnterTimeGate()) return;
     secondJourney=true;
     if(!debugMatch) {
+      returnUnlocked=true;
       try { localStorage.setItem(secondRunKey,'unlocked'); } catch {}
     }
     clearedGates.clear();
@@ -342,6 +351,8 @@
     strikeBtn.hidden=!(game.state.armed&&!game.state.struck);
     document.title='Koi Shift — '+game.level.title;
     timeGate.hidden=!canEnterTimeGate();
+    returnJourney.hidden=!returnUnlocked||!!debugMatch||secondJourney||stageIndex!==0||won;
+    document.getElementById('journey-label').textContent=secondJourney?'Return journey':'First journey';
     nextStage.hidden=!won||stageIndex+1>=voxelStages.length;
     if(!nextStage.hidden) nextStage.textContent='Continue to the '+voxelStages[stageIndex+1].title;
     gateReady=!!strong&&!won&&!!game.route(game.level.launch.x,game.level.launch.z)&&(!game.level.sealed||game.state.opened);
