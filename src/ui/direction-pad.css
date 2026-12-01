@@ -11,7 +11,8 @@
 
 #direction-pad.aim-mode .direction-button { background:#ede9fe; }
 
-#direction-pad.aim-mode [data-direction="D"] { outline:2px solid #6d28d9; outline-offset:1px; }
+#direction-controls:has(.aim-mode) #direction-mode { color:#4c1d95; }
+#direction-mode { font:800 11px/1.35 system-ui,sans-serif; text-transform:uppercase; }
 
 #direction-pad button {
   width: var(--cell);

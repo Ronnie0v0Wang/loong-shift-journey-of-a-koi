@@ -39,7 +39,20 @@
     footer>div:last-child{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;}
     .story-caption{max-width:min(92vw,780px);padding:9px 14px;border:2px solid #78350f;border-radius:12px;background:rgba(255,250,220,.88);box-shadow:0 3px 0 #78350f;color:#422006;font-size:12px;font-weight:800;line-height:1.45;text-align:center}
     #arena{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;margin:8px auto;}
-    #islands-wrapper{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:28px;width:100%;}
+    #islands-wrapper{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:28px;width:100%;}
+    .pond-column { max-width:100%; }
+    .pond-heading {
+      min-height:26px; padding:3px 8px; color:#0f172a; background:#fff;
+      border:2px solid #1e293b; border-radius:99px; letter-spacing:.025em;
+      text-align:center; font-size:10px; line-height:1.25; white-space:nowrap;
+    }
+    .season-3 #islands-wrapper {
+      display:grid; grid-template-columns:repeat(2, minmax(0, 210px));
+      gap:clamp(12px, 4vw, 48px);
+    }
+    @media (max-width:600px) {
+      .season-3 #islands-wrapper { grid-template-columns:minmax(0, 210px); }
+    }
     .voxel-island{padding:10px;border:4px solid #422006;border-radius:18px;background:linear-gradient(180deg,#bbf7d0,#86efac);box-shadow:0 7px 0 #78350f,0 12px 20px #0f172a30;}
     .board-grid{display:grid;gap:var(--gap);}
 
@@ -286,26 +299,35 @@
     }
 
     /* Spirit Vortex Tile */
+    .winter-landing::before {
+      content:""; position:absolute; inset:5px;
+      border:2px dashed #854d0e; border-radius:35%; pointer-events:none;
+    }
+    .winter-landing > svg { position:relative; }
     .tile-vortex {
-      background: radial-gradient(circle, #102436 0 25%, #7c6ad0 26% 35%, #1e2454 36% 53%, #b9a5f4 54% 59%, #20356b 60%);
-    }
-    .tile-vortex.vortex-docked { background:radial-gradient(circle, #253968 25%, #ac85e9 26% 45%, #483775 46% 57%, #e7cbe9 58% 62%, #1b2f5c 63%); }
-    .vortex-mark {
-      position:absolute; left:50%; bottom:1px; transform:translateX(-50%);
-      color:#fff6c5; background:#252050; border-radius:3px; padding:0 3px;
-      font:800 10px/1.3 system-ui,sans-serif; pointer-events:none;
-    }
-    #sundial-status {
-      max-width: min(82vw, 21rem); color:#251945; background:#ede9fe;
-      border-radius:5px; padding:2px 5px; font:800 11px/1.35 system-ui,sans-serif;
-      text-align:center;
-    }
-
-
-    @media (prefers-reduced-motion: reduce) { .tile-vortex { animation:none !important; } }
-    .tile-vortex {
+      background:radial-gradient(circle,#152343 0 36%,#8b77cd 37% 41%,#292355 42% 55%,#b9a5f4 56% 60%,#20356b 61%);
       animation: vortexPulse 1.6s ease-in-out infinite;
     }
+    .tile-vortex.vortex-docked {
+      background:radial-gradient(circle,#253968 0 35%,#ac85e9 36% 47%,#483775 48% 57%,#e7cbe9 58% 63%,#1b2f5c 64%);
+    }
+    .tile-vortex.vortex-docked > svg {
+      width:73%; height:73%;
+    }
+    .vortex-mark {
+      position:absolute; left:50%; bottom:2px; transform:translateX(-50%);
+      width:8px; height:5px; border:1px solid #36264d;
+      border-radius:2px; background:#fef3c7; pointer-events:none;
+    }
+    #sundial-status {
+      width:min(calc(3 * var(--cell) + 2 * var(--gap) + 28px), 100%);
+      min-height:2.8em; margin:18px 0 0; color:#251945; background:#ede9fe;
+      border-radius:5px; padding:5px; font:800 11px/1.35 system-ui,sans-serif;
+      text-align:center;
+    }
+    #sundial-status:not(.hidden) ~ #current-inspect { margin-top:0; }
+
+    @media (prefers-reduced-motion: reduce) { .tile-vortex { animation:none !important; } }
     @keyframes vortexPulse {
       0%, 100% { box-shadow: inset 0 0 10px #fde047, 0 3px 0 #1e293b; }
       50% { box-shadow: inset 0 0 20px #f0abfc, 0 3px 0 #1e293b; }
@@ -436,3 +458,15 @@
   pointer-events: none;
 }
 .voxel-island { max-width: calc(100vw - 24px); }
+
+/* Reserve room for Winter's changing instructions so the shared controls stay put. */
+.season-3 #story-caption { min-height: 58px; }
+.season-3 #toast-banner { min-height: 46px; }
+.season-3 #sundial-status { min-height: 42px; }
+
+@media (max-width: 600px) {
+  .season-3 header > div:first-child { min-height: 150px; }
+  .season-3 #story-caption { min-height: 71px; }
+  .season-3 #toast-banner { min-height: 60px; }
+  .season-3 #sundial-status { min-height: 56px; }
+}

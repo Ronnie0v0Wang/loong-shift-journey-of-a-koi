@@ -135,26 +135,34 @@ const AppController = (() => {
     socket.terrain = 'vortex';
     if (socket.entity?.type === 'sundial') {
       SelectionController.setSelection('board', [GridMathModule.keyOf(r, c)]);
-      showToast('The ring locks around the Sundial. The arrows now turn its needle.', '🧭');
-    } else {
-      showToast('A fixed ring opens in the pond. Move the Sundial into it.', '🌀');
     }
+    showToast('The current folds into a fixed ring.', '🌀');
     AudioModule.playSFX('forge');
   }
 
+  function winterPhase() {
+    if (winterSecretUnlocked) return 'open';
+    if (!winterVortexAwake) return 'landing';
+    const [row, col] = LevelRegistry.STAGES[stageIdx].mechanics.vortexSocket;
+    return board[row][col].entity?.type === 'sundial' ? 'aim' : 'move';
+  }
+
   function winterNextStep() {
-    if (winterSecretUnlocked) return 'Time opens. Tap 1000Y.';
-    if (winterVortexAwake) {
+    const phase = winterPhase();
+    if (phase === 'open') return 'Time opens. Tap 1000Y.';
+    if (phase === 'aim') return 'Line up the needle with the notch.';
+    if (phase === 'move') {
       const [row, col] = LevelRegistry.STAGES[stageIdx].mechanics.vortexSocket;
-      return board[row][col].entity?.type === 'sundial'
-        ? 'Docked · the arrows aim the needle. Match the mark at the bottom of the ring.'
-        : 'The ring is fixed. Select the Sundial and move it into the ring.';
+      return board[row][col].entity
+        ? 'Clear the piece from the ring so the Sundial can enter.'
+        : 'Move the Sundial into the fixed ring.';
     }
     const tiles = board.flat();
     if (tiles.some(tile => tile.entity?.type === 'sundial' && tile.dome)) return 'A seal holds the Sundial in place.';
     if (!tiles.some(tile => tile.entity?.dragon)) return 'The Snake left the Dragon Pearl for you.';
-    if (tiles.some(tile => ['jar', 'paint'].includes(tile.entity?.type))) return 'Use the remaining Winter Ink.';
-    return 'Bring the Golden Dragon to the landing shown in the vision.';
+    if (tiles.some(tile => tile.entity?.type === 'jar')) return 'Open the jar to release the remaining Winter Ink.';
+    if (tiles.some(tile => tile.entity?.type === 'paint')) return 'Move the ink into the Golden Dragon to clear the last drop.';
+    return 'Bring the Golden Dragon to the marked landing.';
   }
 
   function springGuide(solved, koiSize) {
@@ -541,6 +549,7 @@ const AppController = (() => {
         mechanics: stage.mechanics,
         stageGoldReward: stage.stageGoldReward,
         stitched: millenniumStitched,
+        winterPassageOpen: winterSecretUnlocked,
         allowSundialMove: stage.mechanics.canMoveSundial?.(board, millenniumStitched)
       };
 
@@ -588,7 +597,7 @@ const AppController = (() => {
           if (ev.facing === 'S' && stageIdx === 3 && winterVortexAwake && !winterSecretUnlocked) {
             winterSecretUnlocked = true;
             spawnBurstParticles(window.innerWidth / 2, 140, '#fde047', 35);
-            showToast('TIME FRACTURED! The Sundial points South inside the Vortex. [???] is now [⏳ 1000Y]!', '⏳');
+            showToast('The needle meets the notch. A thousand years rush past.', '⏳');
           } else if (ev.facing === 'S' && stageIdx === 4 && millenniumStitched) {
             ascendedDragon = true;
             for (let r = 0; r < board.length; r++) {
@@ -604,7 +613,7 @@ const AppController = (() => {
             }, 450);
             showToast('MILLENNIUM SHIFT! The Dragon Gate unfolds into three seats. Ascension!', '🐉');
           } else {
-            showToast(`Needle aimed ${ev.facing}. Match the mark at the bottom of the ring.`, '🧭');
+            showToast('The needle turns. The notch waits.', '🧭');
           }
         } else if (ev.type === 'SHATTER_DOME' || ev.type === 'SHATTER_JAR') {
           sfx = 'shatter';
@@ -624,7 +633,7 @@ const AppController = (() => {
           if (stageIdx === 4) {
             showToast('The Eye Vortex is open. The Gate will reveal the way forward after the array is stitched.', '🌀');
           } else {
-            showToast(winterNextStep(), '🌀');
+            showToast('The Sundial settles into the ring.', '🌀');
           }
         }
       }
@@ -746,6 +755,16 @@ const AppController = (() => {
       el.dataset.key = item.key;
       el.title = item.title;
       el.innerHTML = item.html;
+      if (item.key === 'secret' && stage.key === 'winter' && winterSecretUnlocked) {
+        el.tabIndex = 0;
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', 'Continue to 1000Y');
+        el.addEventListener('keydown', event => {
+          if (event.key !== 'Enter' || event.repeat) return;
+          event.preventDefault();
+          el.click();
+        });
+      }
       el.addEventListener('click', (ev) => {
         if (SelectionController.wasDragging()) return;
         AudioModule.initIfNeeded();
@@ -871,9 +890,14 @@ const AppController = (() => {
 
     // 4. Render the visible D-pad and the separate talisman pouch.
     // Every arrow and the pouch uses the same --cell square.
-    const aimMode = sundialPos?.cell.terrain === 'vortex' &&
-      SelectionController.isSelected('board', GridMathModule.keyOf(sundialPos.r, sundialPos.c));
-    DirectionPad.render({ aimMode, directionsByPond: !!stage.view?.directionsByPond, shift: triggerDirectionalShift });
+    const dialSelected = sundialPos
+      && SelectionController.isSelected('board', GridMathModule.keyOf(sundialPos.r, sundialPos.c));
+    const aimMode = dialSelected && sundialPos.cell.terrain === 'vortex';
+    DirectionPad.render({
+      aimMode, sundialSelected: dialSelected && !sundialPos.cell.dome,
+      passageOpen: aimMode && winterSecretUnlocked,
+      shift: triggerDirectionalShift
+    });
 
     const dialBar = document.getElementById('dial-bar');
     dialBar.innerHTML = '';
@@ -935,7 +959,11 @@ const AppController = (() => {
       case 'lotus': text = 'Lotus'; break;
       case 'bait': text = 'Bait fish · swim into it to grow'; break;
       case 'snake': text = 'Snake'; break;
-      case 'sundial': text = cell.terrain === 'vortex' ? `Docked Sundial · needle points ${entity.facing} · arrows aim` : 'Sundial · arrows move it'; break;
+      case 'sundial':
+        if (cell.terrain === 'vortex') text = winterSecretUnlocked
+          ? 'Docked Sundial · passage open' : 'Docked Sundial · arrows turn the needle';
+        else text = cell.dome ? 'Sundial' : 'Sundial · arrows move it';
+        break;
       default: text = {rapid:'Rapid Current', vortex:'Spirit Vortex · fixed ring for the Sundial', gate:'Dragon Gate seat'}[cell.terrain] || 'Water';
     }
     if (!cell.dome) return text;
@@ -953,6 +981,10 @@ const AppController = (() => {
       const landing = LevelRegistry.STAGES[stageIdx].mechanics.sheltered(gridData) ? 'Sheltered landing' : 'Landing · strong current';
       return cell.entity ? `${landing} · ${describeTile(cell)}` : landing;
     }
+    const landing = LevelRegistry.STAGES[stageIdx].mechanics.vortexLanding;
+    if (landing?.[0] === r && landing[1] === c) {
+      return cell.entity ? `Dragon Landing · ${describeTile(cell)}` : 'Dragon Landing';
+    }
     return describeTile(cell);
   }
 
@@ -964,6 +996,7 @@ const AppController = (() => {
     container.style.setProperty('--board-rows', rows);
     container.style.setProperty('--board-cols', cols);
     const seams = LevelRegistry.STAGES[stageIdx].seams;
+    const winterLanding = LevelRegistry.STAGES[stageIdx].mechanics.vortexLanding;
     const fishReady = interactive && VerbForgeModule.getActiveLaw()?.id === 'FISH';
     const inspector = document.getElementById(interactive ? 'current-inspect' : 'target-inspect');
     const selection = SelectionController.getSelection();
@@ -990,6 +1023,7 @@ const AppController = (() => {
         else if (cellData.terrain === 'vortex') terrainClass = cellData.entity?.type === 'sundial' ? 'tile-vortex vortex-docked' : 'tile-vortex';
         else if (stageIdx === 3) terrainClass = 'tile-water season-3-tile';
         else if (stageIdx === 4) terrainClass = 'tile-water season-4-tile';
+        if (winterLanding?.[0] === r && winterLanding[1] === c) terrainClass += ' winter-landing';
         if (key === LevelRegistry.STAGES[stageIdx].mechanics.rockBed) terrainClass += ' spring-rock-bed';
         if (key === LevelRegistry.STAGES[stageIdx].mechanics.outlet) {
           terrainClass += LevelRegistry.STAGES[stageIdx].mechanics.sheltered(gridData) ? ' spring-outlet calm' : ' spring-outlet';
@@ -1067,8 +1101,8 @@ const AppController = (() => {
 
         // Keep the sprite unobstructed. Names and size live in the inspector.
         let inner = SpriteCatalog.render(cellData.entity, { stageIdx });
-        if (cellData.terrain === 'vortex') {
-          inner += '<span class="vortex-mark" aria-hidden="true">↓</span>';
+        if (cellData.terrain === 'vortex' && cellData.entity?.type === 'sundial') {
+          inner += '<span class="vortex-mark" aria-hidden="true"></span>';
         }
 
         // Render Spirit Dome overlay if sealed
@@ -1097,6 +1131,7 @@ const AppController = (() => {
   // Modals
   function showHintModal() {
     const stage = LevelRegistry.STAGES[stageIdx];
+    const hint = stage.hint.phases?.[winterPhase()] ?? stage.hint;
     const overlay = document.getElementById('modal-overlay');
     document.getElementById('modal-art').innerHTML = SpriteCatalog.render({ type: 'koi', size: 2, gold: 1 });
     document.getElementById('modal-title').textContent = `HINT · ${stage.title}`;
@@ -1104,13 +1139,13 @@ const AppController = (() => {
     const stepsBox = document.getElementById('modal-steps');
     stepsBox.classList.remove('hidden');
     const clue = document.createElement('p');
-    clue.textContent = stage.hint.clue;
+    clue.textContent = hint.clue;
     const next = document.createElement('button');
     next.type = 'button';
     next.textContent = 'More specific hint';
     next.addEventListener('click', () => {
       const nudge = document.createElement('p');
-      nudge.textContent = stage.hint.nudge;
+      nudge.textContent = hint.nudge;
       next.before(nudge);
       next.textContent = 'Show full solution';
       next.addEventListener('click', () => {

@@ -64,6 +64,14 @@ const GridMathModule = (() => {
       if (cell.entity.type === 'sundial') {
         const facingByDir = { R: 'E', D: 'S', L: 'W', U: 'N' };
         if (cell.terrain === 'vortex') {
+          if (context.winterPassageOpen) {
+            blockReason = 'The passage is open. Tap 1000Y to continue.';
+            continue;
+          }
+          if (cell.entity.facing === facingByDir[dirVec.key]) {
+            blockReason = 'The needle already points that way. Look for the notch on the ring.';
+            continue;
+          }
           cell.entity.facing = facingByDir[dirVec.key];
           // Inside a Vortex, directional SHIFT aims the needle without moving the Sundial.
           movedAny = true;
@@ -101,6 +109,16 @@ const GridMathModule = (() => {
       if (targetCell.terrain === 'void') {
         blockReason = 'There is no tile in that direction.';
         continue;
+      }
+      if (targetCell.terrain === 'vortex') {
+        if (cell.entity.type === 'sundial' && targetCell.entity) {
+          blockReason = 'Move the piece off the ring before docking the Sundial.';
+          continue;
+        }
+        if (cell.entity.type !== 'sundial' && targetCell.entity?.type !== 'sundial') {
+          blockReason = 'The fixed ring is a socket for the Sundial.';
+          continue;
+        }
       }
 
       if (cell.entity.type === 'koi' && context.mechanics.blocksLanding?.(next, nr, nc)) {

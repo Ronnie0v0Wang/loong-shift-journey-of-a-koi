@@ -95,8 +95,13 @@ const PiecePhysics = (() => {
   }
 
   function push({ cell, targetCell, next, rows, cols, r, c, nr, nc, nextSelected, events, context, dirVec }) {
-    if (targetCell.entity.type === 'sundial' && !context.allowSundialMove) {
-      return { blockReason: 'The Sundial is anchored. Shatter its seal, aim it South, and match the Winter Vision to awaken the Vortex before moving it.' };
+    if (targetCell.entity.type === 'sundial') {
+      if (targetCell.terrain === 'vortex') {
+        return { blockReason: context.winterPassageOpen
+          ? 'The passage is open. Tap 1000Y to continue.'
+          : 'The ring holds the Sundial in place. Select the dial to turn its needle.' };
+      }
+      if (!context.allowSundialMove) return { blockReason: 'The Sundial is anchored. Check its seal.' };
     }
     if (targetCell.entity.type === 'boulder' && (cell.entity.size || 1) < 2) {
       return { blockReason: 'Koi too small to push Boulder! Craft FISH ×1 & eat to reach Size Lv.2.' };
@@ -109,11 +114,10 @@ const PiecePhysics = (() => {
     const nnr = (rawNnr + rows) % rows;
     const nnc = (rawNnc + cols) % cols;
     const beyondCell = next[nnr][nnc];
+    if (beyondCell.terrain === 'vortex' && targetCell.entity.type !== 'sundial') {
+      return { blockReason: 'The fixed ring is a socket for the Sundial.' };
+    }
     if (beyondCell.terrain !== 'void' && !beyondCell.dome && !beyondCell.entity) {
-      if (targetCell.entity.type === 'sundial') {
-        const facingByDir = { R: 'E', D: 'S', L: 'W', U: 'N' };
-        targetCell.entity.facing = facingByDir[dirVec.key];
-      }
       beyondCell.entity = targetCell.entity;
       targetCell.entity = cell.entity;
       cell.entity = null;

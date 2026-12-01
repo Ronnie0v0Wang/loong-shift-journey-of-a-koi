@@ -51,7 +51,20 @@
     footer>div:last-child{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;}
     .story-caption{max-width:min(92vw,780px);padding:9px 14px;border:2px solid #78350f;border-radius:12px;background:rgba(255,250,220,.88);box-shadow:0 3px 0 #78350f;color:#422006;font-size:12px;font-weight:800;line-height:1.45;text-align:center}
     #arena{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;margin:8px auto;}
-    #islands-wrapper{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:28px;width:100%;}
+    #islands-wrapper{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:28px;width:100%;}
+    .pond-column { max-width:100%; }
+    .pond-heading {
+      min-height:26px; padding:3px 8px; color:#0f172a; background:#fff;
+      border:2px solid #1e293b; border-radius:99px; letter-spacing:.025em;
+      text-align:center; font-size:10px; line-height:1.25; white-space:nowrap;
+    }
+    .season-3 #islands-wrapper {
+      display:grid; grid-template-columns:repeat(2, minmax(0, 210px));
+      gap:clamp(12px, 4vw, 48px);
+    }
+    @media (max-width:600px) {
+      .season-3 #islands-wrapper { grid-template-columns:minmax(0, 210px); }
+    }
     .voxel-island{padding:10px;border:4px solid #422006;border-radius:18px;background:linear-gradient(180deg,#bbf7d0,#86efac);box-shadow:0 7px 0 #78350f,0 12px 20px #0f172a30;}
     .board-grid{display:grid;gap:var(--gap);}
 
@@ -298,26 +311,35 @@
     }
 
     /* Spirit Vortex Tile */
+    .winter-landing::before {
+      content:""; position:absolute; inset:5px;
+      border:2px dashed #854d0e; border-radius:35%; pointer-events:none;
+    }
+    .winter-landing > svg { position:relative; }
     .tile-vortex {
-      background: radial-gradient(circle, #102436 0 25%, #7c6ad0 26% 35%, #1e2454 36% 53%, #b9a5f4 54% 59%, #20356b 60%);
-    }
-    .tile-vortex.vortex-docked { background:radial-gradient(circle, #253968 25%, #ac85e9 26% 45%, #483775 46% 57%, #e7cbe9 58% 62%, #1b2f5c 63%); }
-    .vortex-mark {
-      position:absolute; left:50%; bottom:1px; transform:translateX(-50%);
-      color:#fff6c5; background:#252050; border-radius:3px; padding:0 3px;
-      font:800 10px/1.3 system-ui,sans-serif; pointer-events:none;
-    }
-    #sundial-status {
-      max-width: min(82vw, 21rem); color:#251945; background:#ede9fe;
-      border-radius:5px; padding:2px 5px; font:800 11px/1.35 system-ui,sans-serif;
-      text-align:center;
-    }
-
-
-    @media (prefers-reduced-motion: reduce) { .tile-vortex { animation:none !important; } }
-    .tile-vortex {
+      background:radial-gradient(circle,#152343 0 36%,#8b77cd 37% 41%,#292355 42% 55%,#b9a5f4 56% 60%,#20356b 61%);
       animation: vortexPulse 1.6s ease-in-out infinite;
     }
+    .tile-vortex.vortex-docked {
+      background:radial-gradient(circle,#253968 0 35%,#ac85e9 36% 47%,#483775 48% 57%,#e7cbe9 58% 63%,#1b2f5c 64%);
+    }
+    .tile-vortex.vortex-docked > svg {
+      width:73%; height:73%;
+    }
+    .vortex-mark {
+      position:absolute; left:50%; bottom:2px; transform:translateX(-50%);
+      width:8px; height:5px; border:1px solid #36264d;
+      border-radius:2px; background:#fef3c7; pointer-events:none;
+    }
+    #sundial-status {
+      width:min(calc(3 * var(--cell) + 2 * var(--gap) + 28px), 100%);
+      min-height:2.8em; margin:18px 0 0; color:#251945; background:#ede9fe;
+      border-radius:5px; padding:5px; font:800 11px/1.35 system-ui,sans-serif;
+      text-align:center;
+    }
+    #sundial-status:not(.hidden) ~ #current-inspect { margin-top:0; }
+
+    @media (prefers-reduced-motion: reduce) { .tile-vortex { animation:none !important; } }
     @keyframes vortexPulse {
       0%, 100% { box-shadow: inset 0 0 10px #fde047, 0 3px 0 #1e293b; }
       50% { box-shadow: inset 0 0 20px #f0abfc, 0 3px 0 #1e293b; }
@@ -449,6 +471,18 @@
 }
 .voxel-island { max-width: calc(100vw - 24px); }
 
+/* Reserve room for Winter's changing instructions so the shared controls stay put. */
+.season-3 #story-caption { min-height: 58px; }
+.season-3 #toast-banner { min-height: 46px; }
+.season-3 #sundial-status { min-height: 42px; }
+
+@media (max-width: 600px) {
+  .season-3 header > div:first-child { min-height: 150px; }
+  .season-3 #story-caption { min-height: 71px; }
+  .season-3 #toast-banner { min-height: 60px; }
+  .season-3 #sundial-status { min-height: 56px; }
+}
+
 #direction-pad{display:grid;grid-template-columns:repeat(3,var(--cell));grid-template-rows:repeat(2,var(--cell));gap:var(--gap);}
 
 #direction-pad button span{font-size:22px;line-height:1}
@@ -462,7 +496,8 @@
 
 #direction-pad.aim-mode .direction-button { background:#ede9fe; }
 
-#direction-pad.aim-mode [data-direction="D"] { outline:2px solid #6d28d9; outline-offset:1px; }
+#direction-controls:has(.aim-mode) #direction-mode { color:#4c1d95; }
+#direction-mode { font:800 11px/1.35 system-ui,sans-serif; text-transform:uppercase; }
 
 #direction-pad button {
   width: var(--cell);
@@ -591,22 +626,21 @@
     <!-- Dual Voxel Islands Container -->
     <div id="islands-wrapper" class="flex flex-wrap items-center justify-center gap-6 sm:gap-10 px-2">
       <!-- Current Pond Island -->
-      <div class="flex flex-col items-center gap-2">
-        <div class="flex flex-wrap justify-center items-center gap-2 bg-white/85 px-3 py-1 rounded-full border-2 border-slate-900 shadow-[0_2px_0_#0f172a]">
+      <div class="pond-column flex flex-col items-center gap-2">
+        <div class="pond-heading flex justify-center items-center gap-2 bg-white/85 px-3 py-1 rounded-full border-2 border-slate-900 shadow-[0_2px_0_#0f172a]">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-slate-900"></span>
           <span class="pixel-font text-[9px] text-slate-900" id="current-board-label">CURRENT POND</span>
-          <span id="sundial-status" class="hidden pixel-font text-[6px] text-violet-950 bg-violet-100 px-2 py-1 rounded-full border border-violet-400" role="status" aria-live="polite"></span>
         </div>
         <div class="voxel-island" id="current-island">
           <div id="current-grid" class="board-grid"></div>
         </div>
+        <p id="sundial-status" class="hidden" role="status" aria-live="polite"></p>
         <div id="current-inspect" class="tile-inspector" aria-live="polite"></div>
-        <div id="winter-direction-slot" class="hidden"></div>
       </div>
 
       <!-- Target Preview Island (Hidden on Stage 05 Millennium) -->
-      <div id="target-island-wrapper" class="flex flex-col items-center gap-2">
-        <div class="flex items-center gap-2 bg-white/85 px-3 py-1 rounded-full border-2 border-slate-900 shadow-[0_2px_0_#0f172a]">
+      <div id="target-island-wrapper" class="pond-column flex flex-col items-center gap-2">
+        <div class="pond-heading flex items-center gap-2 bg-white/85 px-3 py-1 rounded-full border-2 border-slate-900 shadow-[0_2px_0_#0f172a]">
           <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-900"></span>
           <span class="pixel-font text-[9px] text-slate-900" id="target-board-label">TARGET VISION</span>
         </div>
@@ -622,13 +656,11 @@
        BOTTOM ACTION DIAL: 2 UNIFORM CELLS ([DIRECTIONAL SHIFT] [TALISMAN POUCH]) + FIRE
        ========================================================================= -->
   <footer class="relative z-20 w-full max-w-3xl flex flex-col items-center gap-1.5">
-    <div class="flex items-center justify-center gap-3 sm:gap-4 bg-white/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-slate-900 shadow-[0_5px_0_#0f172a]">
-      <div id="footer-direction-slot">
-        <div id="direction-controls" class="flex flex-col items-center gap-1">
+    <div id="action-controls" class="flex items-center justify-center gap-3 sm:gap-4 bg-white/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-slate-900 shadow-[0_5px_0_#0f172a]">
+      <div id="direction-controls" class="flex flex-col items-center gap-1">
           <span id="direction-mode" class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">MOVE</span>
           <div id="direction-pad" aria-label="Directional controls"></div>
         </div>
-      </div>
       <div class="flex flex-col items-center gap-1">
         <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">POUCH</span>
         <div id="dial-bar" class="flex items-center gap-[var(--gap)]"></div>
@@ -1022,8 +1054,13 @@ const PiecePhysics = (() => {
   }
 
   function push({ cell, targetCell, next, rows, cols, r, c, nr, nc, nextSelected, events, context, dirVec }) {
-    if (targetCell.entity.type === 'sundial' && !context.allowSundialMove) {
-      return { blockReason: 'The Sundial is anchored. Shatter its seal, aim it South, and match the Winter Vision to awaken the Vortex before moving it.' };
+    if (targetCell.entity.type === 'sundial') {
+      if (targetCell.terrain === 'vortex') {
+        return { blockReason: context.winterPassageOpen
+          ? 'The passage is open. Tap 1000Y to continue.'
+          : 'The ring holds the Sundial in place. Select the dial to turn its needle.' };
+      }
+      if (!context.allowSundialMove) return { blockReason: 'The Sundial is anchored. Check its seal.' };
     }
     if (targetCell.entity.type === 'boulder' && (cell.entity.size || 1) < 2) {
       return { blockReason: 'Koi too small to push Boulder! Craft FISH ×1 & eat to reach Size Lv.2.' };
@@ -1036,11 +1073,10 @@ const PiecePhysics = (() => {
     const nnr = (rawNnr + rows) % rows;
     const nnc = (rawNnc + cols) % cols;
     const beyondCell = next[nnr][nnc];
+    if (beyondCell.terrain === 'vortex' && targetCell.entity.type !== 'sundial') {
+      return { blockReason: 'The fixed ring is a socket for the Sundial.' };
+    }
     if (beyondCell.terrain !== 'void' && !beyondCell.dome && !beyondCell.entity) {
-      if (targetCell.entity.type === 'sundial') {
-        const facingByDir = { R: 'E', D: 'S', L: 'W', U: 'N' };
-        targetCell.entity.facing = facingByDir[dirVec.key];
-      }
       beyondCell.entity = targetCell.entity;
       targetCell.entity = cell.entity;
       cell.entity = null;
@@ -1145,6 +1181,14 @@ const GridMathModule = (() => {
       if (cell.entity.type === 'sundial') {
         const facingByDir = { R: 'E', D: 'S', L: 'W', U: 'N' };
         if (cell.terrain === 'vortex') {
+          if (context.winterPassageOpen) {
+            blockReason = 'The passage is open. Tap 1000Y to continue.';
+            continue;
+          }
+          if (cell.entity.facing === facingByDir[dirVec.key]) {
+            blockReason = 'The needle already points that way. Look for the notch on the ring.';
+            continue;
+          }
           cell.entity.facing = facingByDir[dirVec.key];
           // Inside a Vortex, directional SHIFT aims the needle without moving the Sundial.
           movedAny = true;
@@ -1182,6 +1226,16 @@ const GridMathModule = (() => {
       if (targetCell.terrain === 'void') {
         blockReason = 'There is no tile in that direction.';
         continue;
+      }
+      if (targetCell.terrain === 'vortex') {
+        if (cell.entity.type === 'sundial' && targetCell.entity) {
+          blockReason = 'Move the piece off the ring before docking the Sundial.';
+          continue;
+        }
+        if (cell.entity.type !== 'sundial' && targetCell.entity?.type !== 'sundial') {
+          blockReason = 'The fixed ring is a socket for the Sundial.';
+          continue;
+        }
       }
 
       if (cell.entity.type === 'koi' && context.mechanics.blocksLanding?.(next, nr, nc)) {
@@ -1450,6 +1504,7 @@ const StageMechanics = (() => {
       allowDragonPearl: true,
       dragonInkOffering: true,
       canMoveSundial,
+      vortexLanding: landing,
       vortexSocket: socket,
       vortexReady(board) {
         const [r, c] = landing;
@@ -1632,10 +1687,24 @@ const winterStage = {
   initialBpmIndex: 1,
   mechanics: StageMechanics.winterVortex({ landing: [0, 1], socket: [1, 1] }),
   isComplete: ({ winterSecretUnlocked }) => winterSecretUnlocked,
-  view: { targetTitle: 'DRAGON LANDING', directionsByPond: true },
+  view: { targetTitle: 'DRAGON LANDING' },
   hint: {
-    clue: 'Look at the Dragon Landing. The sundial also has a place in this pond.',
-    nudge: 'The ring stays put. Compare what the arrows do before and after the Sundial enters it.'
+    clue: 'The Dragon Landing shows where the golden figure stood.',
+    nudge: 'Free the Sundial, spend the Winter Ink, and bring the Golden Dragon to the marked landing.',
+    phases: {
+      move: {
+        clue: 'The ring has room for one familiar shape.',
+        nudge: 'Select the unsealed Sundial and use the arrows to move it to the ring.'
+      },
+      aim: {
+        clue: 'One notch breaks the pattern around the ring.',
+        nudge: 'Select the docked Sundial. Use the arrows to line its needle up with the notch.'
+      },
+      open: {
+        clue: 'The needle has opened a passage through time.',
+        nudge: 'The opened passage appears among the world controls.'
+      }
+    }
   },
   season: 3,
   title: '04 · Winter',
@@ -1644,8 +1713,8 @@ const winterStage = {
   defaultDomain: 'board',
   defaultSelected: ['2,0'],
   hintSteps: [
-    '1. Load HIT and select the sealed Sundial and Gold Jar; SPACE breaks the seal and releases one drop of Gold Ink.',
-    '2. Select the Gold Ink Pool at (2,2) and press RIGHT to wrap and dye the Koi. Then select the Koi and press RIGHT to eat the Dragon Pearl and become a Golden Dragon. Tap ♪ until 132 BPM, then swim north to (0,1).',
+    '1. Select the last letter T and press LEFT to spell S H I T F. Load HIT into the pouch. Select (1,2) and Cast to break the adjacent Sundial seal and Ink Jar.',
+    '2. Select the Gold Ink Pool at (2,2) and press RIGHT to wrap and dye the Koi. Select the Koi at (2,0), press RIGHT to eat the Dragon Pearl, then UP twice through the center to reach (0,1). If you take a route through rapids, first raise ♪ to 132 BPM.',
     '3. With the Dragon at (0,1), ink spent and Sundial unsealed, the fixed ring opens at (1,1). Move the Sundial into it. If it is still at (0,2), move ↓ then ←.',
     '4. While the Sundial is docked, press ↓ to line up the needle with the ring’s bottom mark. Tap 1000Y when it opens.'
   ],
@@ -2013,18 +2082,16 @@ const SelectionController = (() => {
 
 // ui/direction-pad.js
 const DirectionPad = {
-  render({ aimMode, directionsByPond, shift }) {
+  render({ aimMode, sundialSelected, passageOpen, shift }) {
     const directionPad = document.getElementById('direction-pad');
+    const focusedDirection = directionPad.contains(document.activeElement)
+      ? document.activeElement.dataset.direction : null;
     directionPad.innerHTML = '';
     directionPad.classList.toggle('aim-mode', !!aimMode);
-    const winterSlot = document.getElementById('winter-direction-slot');
-    const footerSlot = document.getElementById('footer-direction-slot');
-    const directionControls = document.getElementById('direction-controls');
-    const directionSlot = directionsByPond ? winterSlot : footerSlot;
-    if (directionControls.parentElement !== directionSlot) directionSlot.append(directionControls);
-    winterSlot.classList.toggle('hidden', !directionsByPond);
-    footerSlot.classList.toggle('hidden', directionsByPond);
-    document.getElementById('direction-mode').textContent = aimMode ? 'AIM' : 'MOVE';
+    let modeLabel = sundialSelected ? 'Move Sundial' : 'Move';
+    if (aimMode) modeLabel = passageOpen ? 'Passage open' : 'Aim needle';
+    document.getElementById('direction-mode').textContent = modeLabel;
+    directionPad.setAttribute('aria-label', modeLabel);
     const directionDefs = [
       { key: 'U', index: 3, arrow: '↑', label: 'UP', row: 1, col: 2, input: 'ArrowUp / W' },
       { key: 'L', index: 2, arrow: '←', label: 'LEFT', row: 2, col: 1, input: 'ArrowLeft / A' },
@@ -2038,12 +2105,14 @@ const DirectionPad = {
       button.style.gridRow = String(d.row);
       button.style.gridColumn = String(d.col);
       button.dataset.direction = d.key;
+      button.disabled = passageOpen;
       button.setAttribute('aria-label', aimMode ? `Aim Sundial ${d.label}` : `Move ${d.label}`);
       button.title = aimMode ? `Aim the Sundial ${d.label.toLowerCase()} (${d.input})`
         : `${d.label}: click or press ${d.input} to move the selected board piece, or shift selected letters horizontally.`;
       button.innerHTML = `<span class="text-xl sm:text-2xl font-black">${d.arrow}</span>`;
       button.addEventListener('click', () => shift(d.index));
       directionPad.appendChild(button);
+      if (focusedDirection === d.key && !button.disabled) button.focus({ preventScroll:true });
     }
 
   }
@@ -2187,26 +2256,34 @@ const AppController = (() => {
     socket.terrain = 'vortex';
     if (socket.entity?.type === 'sundial') {
       SelectionController.setSelection('board', [GridMathModule.keyOf(r, c)]);
-      showToast('The ring locks around the Sundial. The arrows now turn its needle.', '🧭');
-    } else {
-      showToast('A fixed ring opens in the pond. Move the Sundial into it.', '🌀');
     }
+    showToast('The current folds into a fixed ring.', '🌀');
     AudioModule.playSFX('forge');
   }
 
+  function winterPhase() {
+    if (winterSecretUnlocked) return 'open';
+    if (!winterVortexAwake) return 'landing';
+    const [row, col] = LevelRegistry.STAGES[stageIdx].mechanics.vortexSocket;
+    return board[row][col].entity?.type === 'sundial' ? 'aim' : 'move';
+  }
+
   function winterNextStep() {
-    if (winterSecretUnlocked) return 'Time opens. Tap 1000Y.';
-    if (winterVortexAwake) {
+    const phase = winterPhase();
+    if (phase === 'open') return 'Time opens. Tap 1000Y.';
+    if (phase === 'aim') return 'Line up the needle with the notch.';
+    if (phase === 'move') {
       const [row, col] = LevelRegistry.STAGES[stageIdx].mechanics.vortexSocket;
-      return board[row][col].entity?.type === 'sundial'
-        ? 'Docked · the arrows aim the needle. Match the mark at the bottom of the ring.'
-        : 'The ring is fixed. Select the Sundial and move it into the ring.';
+      return board[row][col].entity
+        ? 'Clear the piece from the ring so the Sundial can enter.'
+        : 'Move the Sundial into the fixed ring.';
     }
     const tiles = board.flat();
     if (tiles.some(tile => tile.entity?.type === 'sundial' && tile.dome)) return 'A seal holds the Sundial in place.';
     if (!tiles.some(tile => tile.entity?.dragon)) return 'The Snake left the Dragon Pearl for you.';
-    if (tiles.some(tile => ['jar', 'paint'].includes(tile.entity?.type))) return 'Use the remaining Winter Ink.';
-    return 'Bring the Golden Dragon to the landing shown in the vision.';
+    if (tiles.some(tile => tile.entity?.type === 'jar')) return 'Open the jar to release the remaining Winter Ink.';
+    if (tiles.some(tile => tile.entity?.type === 'paint')) return 'Move the ink into the Golden Dragon to clear the last drop.';
+    return 'Bring the Golden Dragon to the marked landing.';
   }
 
   function springGuide(solved, koiSize) {
@@ -2593,6 +2670,7 @@ const AppController = (() => {
         mechanics: stage.mechanics,
         stageGoldReward: stage.stageGoldReward,
         stitched: millenniumStitched,
+        winterPassageOpen: winterSecretUnlocked,
         allowSundialMove: stage.mechanics.canMoveSundial?.(board, millenniumStitched)
       };
 
@@ -2640,7 +2718,7 @@ const AppController = (() => {
           if (ev.facing === 'S' && stageIdx === 3 && winterVortexAwake && !winterSecretUnlocked) {
             winterSecretUnlocked = true;
             spawnBurstParticles(window.innerWidth / 2, 140, '#fde047', 35);
-            showToast('TIME FRACTURED! The Sundial points South inside the Vortex. [???] is now [⏳ 1000Y]!', '⏳');
+            showToast('The needle meets the notch. A thousand years rush past.', '⏳');
           } else if (ev.facing === 'S' && stageIdx === 4 && millenniumStitched) {
             ascendedDragon = true;
             for (let r = 0; r < board.length; r++) {
@@ -2656,7 +2734,7 @@ const AppController = (() => {
             }, 450);
             showToast('MILLENNIUM SHIFT! The Dragon Gate unfolds into three seats. Ascension!', '🐉');
           } else {
-            showToast(`Needle aimed ${ev.facing}. Match the mark at the bottom of the ring.`, '🧭');
+            showToast('The needle turns. The notch waits.', '🧭');
           }
         } else if (ev.type === 'SHATTER_DOME' || ev.type === 'SHATTER_JAR') {
           sfx = 'shatter';
@@ -2676,7 +2754,7 @@ const AppController = (() => {
           if (stageIdx === 4) {
             showToast('The Eye Vortex is open. The Gate will reveal the way forward after the array is stitched.', '🌀');
           } else {
-            showToast(winterNextStep(), '🌀');
+            showToast('The Sundial settles into the ring.', '🌀');
           }
         }
       }
@@ -2798,6 +2876,16 @@ const AppController = (() => {
       el.dataset.key = item.key;
       el.title = item.title;
       el.innerHTML = item.html;
+      if (item.key === 'secret' && stage.key === 'winter' && winterSecretUnlocked) {
+        el.tabIndex = 0;
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', 'Continue to 1000Y');
+        el.addEventListener('keydown', event => {
+          if (event.key !== 'Enter' || event.repeat) return;
+          event.preventDefault();
+          el.click();
+        });
+      }
       el.addEventListener('click', (ev) => {
         if (SelectionController.wasDragging()) return;
         AudioModule.initIfNeeded();
@@ -2923,9 +3011,14 @@ const AppController = (() => {
 
     // 4. Render the visible D-pad and the separate talisman pouch.
     // Every arrow and the pouch uses the same --cell square.
-    const aimMode = sundialPos?.cell.terrain === 'vortex' &&
-      SelectionController.isSelected('board', GridMathModule.keyOf(sundialPos.r, sundialPos.c));
-    DirectionPad.render({ aimMode, directionsByPond: !!stage.view?.directionsByPond, shift: triggerDirectionalShift });
+    const dialSelected = sundialPos
+      && SelectionController.isSelected('board', GridMathModule.keyOf(sundialPos.r, sundialPos.c));
+    const aimMode = dialSelected && sundialPos.cell.terrain === 'vortex';
+    DirectionPad.render({
+      aimMode, sundialSelected: dialSelected && !sundialPos.cell.dome,
+      passageOpen: aimMode && winterSecretUnlocked,
+      shift: triggerDirectionalShift
+    });
 
     const dialBar = document.getElementById('dial-bar');
     dialBar.innerHTML = '';
@@ -2987,7 +3080,11 @@ const AppController = (() => {
       case 'lotus': text = 'Lotus'; break;
       case 'bait': text = 'Bait fish · swim into it to grow'; break;
       case 'snake': text = 'Snake'; break;
-      case 'sundial': text = cell.terrain === 'vortex' ? `Docked Sundial · needle points ${entity.facing} · arrows aim` : 'Sundial · arrows move it'; break;
+      case 'sundial':
+        if (cell.terrain === 'vortex') text = winterSecretUnlocked
+          ? 'Docked Sundial · passage open' : 'Docked Sundial · arrows turn the needle';
+        else text = cell.dome ? 'Sundial' : 'Sundial · arrows move it';
+        break;
       default: text = {rapid:'Rapid Current', vortex:'Spirit Vortex · fixed ring for the Sundial', gate:'Dragon Gate seat'}[cell.terrain] || 'Water';
     }
     if (!cell.dome) return text;
@@ -3005,6 +3102,10 @@ const AppController = (() => {
       const landing = LevelRegistry.STAGES[stageIdx].mechanics.sheltered(gridData) ? 'Sheltered landing' : 'Landing · strong current';
       return cell.entity ? `${landing} · ${describeTile(cell)}` : landing;
     }
+    const landing = LevelRegistry.STAGES[stageIdx].mechanics.vortexLanding;
+    if (landing?.[0] === r && landing[1] === c) {
+      return cell.entity ? `Dragon Landing · ${describeTile(cell)}` : 'Dragon Landing';
+    }
     return describeTile(cell);
   }
 
@@ -3016,6 +3117,7 @@ const AppController = (() => {
     container.style.setProperty('--board-rows', rows);
     container.style.setProperty('--board-cols', cols);
     const seams = LevelRegistry.STAGES[stageIdx].seams;
+    const winterLanding = LevelRegistry.STAGES[stageIdx].mechanics.vortexLanding;
     const fishReady = interactive && VerbForgeModule.getActiveLaw()?.id === 'FISH';
     const inspector = document.getElementById(interactive ? 'current-inspect' : 'target-inspect');
     const selection = SelectionController.getSelection();
@@ -3042,6 +3144,7 @@ const AppController = (() => {
         else if (cellData.terrain === 'vortex') terrainClass = cellData.entity?.type === 'sundial' ? 'tile-vortex vortex-docked' : 'tile-vortex';
         else if (stageIdx === 3) terrainClass = 'tile-water season-3-tile';
         else if (stageIdx === 4) terrainClass = 'tile-water season-4-tile';
+        if (winterLanding?.[0] === r && winterLanding[1] === c) terrainClass += ' winter-landing';
         if (key === LevelRegistry.STAGES[stageIdx].mechanics.rockBed) terrainClass += ' spring-rock-bed';
         if (key === LevelRegistry.STAGES[stageIdx].mechanics.outlet) {
           terrainClass += LevelRegistry.STAGES[stageIdx].mechanics.sheltered(gridData) ? ' spring-outlet calm' : ' spring-outlet';
@@ -3119,8 +3222,8 @@ const AppController = (() => {
 
         // Keep the sprite unobstructed. Names and size live in the inspector.
         let inner = SpriteCatalog.render(cellData.entity, { stageIdx });
-        if (cellData.terrain === 'vortex') {
-          inner += '<span class="vortex-mark" aria-hidden="true">↓</span>';
+        if (cellData.terrain === 'vortex' && cellData.entity?.type === 'sundial') {
+          inner += '<span class="vortex-mark" aria-hidden="true"></span>';
         }
 
         // Render Spirit Dome overlay if sealed
@@ -3149,6 +3252,7 @@ const AppController = (() => {
   // Modals
   function showHintModal() {
     const stage = LevelRegistry.STAGES[stageIdx];
+    const hint = stage.hint.phases?.[winterPhase()] ?? stage.hint;
     const overlay = document.getElementById('modal-overlay');
     document.getElementById('modal-art').innerHTML = SpriteCatalog.render({ type: 'koi', size: 2, gold: 1 });
     document.getElementById('modal-title').textContent = `HINT · ${stage.title}`;
@@ -3156,13 +3260,13 @@ const AppController = (() => {
     const stepsBox = document.getElementById('modal-steps');
     stepsBox.classList.remove('hidden');
     const clue = document.createElement('p');
-    clue.textContent = stage.hint.clue;
+    clue.textContent = hint.clue;
     const next = document.createElement('button');
     next.type = 'button';
     next.textContent = 'More specific hint';
     next.addEventListener('click', () => {
       const nudge = document.createElement('p');
-      nudge.textContent = stage.hint.nudge;
+      nudge.textContent = hint.nudge;
       next.before(nudge);
       next.textContent = 'Show full solution';
       next.addEventListener('click', () => {

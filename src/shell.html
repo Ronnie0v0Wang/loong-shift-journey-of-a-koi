@@ -128,22 +128,21 @@
     <!-- Dual Voxel Islands Container -->
     <div id="islands-wrapper" class="flex flex-wrap items-center justify-center gap-6 sm:gap-10 px-2">
       <!-- Current Pond Island -->
-      <div class="flex flex-col items-center gap-2">
-        <div class="flex flex-wrap justify-center items-center gap-2 bg-white/85 px-3 py-1 rounded-full border-2 border-slate-900 shadow-[0_2px_0_#0f172a]">
+      <div class="pond-column flex flex-col items-center gap-2">
+        <div class="pond-heading flex justify-center items-center gap-2 bg-white/85 px-3 py-1 rounded-full border-2 border-slate-900 shadow-[0_2px_0_#0f172a]">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-slate-900"></span>
           <span class="pixel-font text-[9px] text-slate-900" id="current-board-label">CURRENT POND</span>
-          <span id="sundial-status" class="hidden pixel-font text-[6px] text-violet-950 bg-violet-100 px-2 py-1 rounded-full border border-violet-400" role="status" aria-live="polite"></span>
         </div>
         <div class="voxel-island" id="current-island">
           <div id="current-grid" class="board-grid"></div>
         </div>
+        <p id="sundial-status" class="hidden" role="status" aria-live="polite"></p>
         <div id="current-inspect" class="tile-inspector" aria-live="polite"></div>
-        <div id="winter-direction-slot" class="hidden"></div>
       </div>
 
       <!-- Target Preview Island (Hidden on Stage 05 Millennium) -->
-      <div id="target-island-wrapper" class="flex flex-col items-center gap-2">
-        <div class="flex items-center gap-2 bg-white/85 px-3 py-1 rounded-full border-2 border-slate-900 shadow-[0_2px_0_#0f172a]">
+      <div id="target-island-wrapper" class="pond-column flex flex-col items-center gap-2">
+        <div class="pond-heading flex items-center gap-2 bg-white/85 px-3 py-1 rounded-full border-2 border-slate-900 shadow-[0_2px_0_#0f172a]">
           <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-900"></span>
           <span class="pixel-font text-[9px] text-slate-900" id="target-board-label">TARGET VISION</span>
         </div>
@@ -159,10 +158,8 @@
        BOTTOM ACTION DIAL: 2 UNIFORM CELLS ([DIRECTIONAL SHIFT] [TALISMAN POUCH]) + FIRE
        ========================================================================= -->
   <footer class="relative z-20 w-full max-w-3xl flex flex-col items-center gap-1.5">
-    <div class="flex items-center justify-center gap-3 sm:gap-4 bg-white/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-slate-900 shadow-[0_5px_0_#0f172a]">
-      <div id="footer-direction-slot">
-        <!-- DIRECTION_CONTROLS -->
-      </div>
+    <div id="action-controls" class="flex items-center justify-center gap-3 sm:gap-4 bg-white/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-slate-900 shadow-[0_5px_0_#0f172a]">
+      <!-- DIRECTION_CONTROLS -->
       <div class="flex flex-col items-center gap-1">
         <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">POUCH</span>
         <div id="dial-bar" class="flex items-center gap-[var(--gap)]"></div>

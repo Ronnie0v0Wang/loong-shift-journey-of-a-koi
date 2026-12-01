@@ -1,0 +1,77 @@
+*{box-sizing:border-box;user-select:none;margin:0;padding:0}
+body{overflow:hidden;background:radial-gradient(circle at 46% 45%,#16233b,#101b30 50%,#0b1220);font-family:system-ui,-apple-system,sans-serif;color:#edf3fc}
+canvas{display:block;width:100vw;height:100dvh;cursor:grab;touch-action:none}
+body.flat canvas{cursor:crosshair}
+.hud{position:fixed;background:rgba(11,18,32,.84);backdrop-filter:blur(12px);border:1px solid rgba(148,179,230,.22);border-radius:14px;padding:11px 13px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.tl{top:14px;left:14px;max-width:min(340px,calc(100vw - 130px))}
+.bc{bottom:14px;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:calc(100vw - 24px)}
+h1{font-size:13px;letter-spacing:.06em;color:#fff2be;margin-bottom:5px}
+.row{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15)}
+.gold{background:rgba(255,207,92,.24);border-color:#ffcf5c;color:#fff2be}
+p{font-size:11.5px;color:#cbd7ec;margin-top:6px;line-height:1.35}
+button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#edf3fc;padding:5px 8px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;min-height:32px}
+button:hover,button:focus-visible{border-color:#5ce1e6;background:rgba(92,225,230,.2)}
+.sh{padding:8px 15px;font-size:12px;border-color:rgba(255,207,92,.6);color:#fff2be;touch-action:none}
+.sh.on{background:linear-gradient(135deg,#ffcf5c,#e59824);color:#161003;border-color:#fff}
+.tip{font-size:10px;color:#93a7c8;margin-top:4px}
+#swim:not([hidden]){display:grid;grid-template-columns:repeat(4,44px);gap:4px;justify-content:center;margin-top:6px}
+#swim button{min-height:36px;font-size:16px}
+@media (max-width:600px){
+  .sh{min-height:44px}
+  .bc{bottom:8px}
+}
+
+
+body{background:radial-gradient(ellipse at 50% 46%,#162842 0,#0e172b 50%,#080d19 100%)}
+.hud{background:rgba(10,16,30,.90);border-color:#314261}
+.tl{max-width:min(360px,calc(100vw - 16px))}
+.tl .row{justify-content:space-between}
+#message{font-size:14px;color:#e5edf9}
+#camera{display:inline-flex;margin-left:4px}
+#camera[hidden]{display:none}
+#camera button{min-width:36px;font-size:17px}
+#letters{position:fixed;inset:0;pointer-events:none}
+#letters button{position:absolute;top:0;left:0;pointer-events:auto;
+  width:clamp(28px,5vw,41px);height:clamp(28px,5vw,41px);min-height:0;
+  border:1px solid #edcd82;border-radius:50%;background:#192033;color:#fff4d2;
+  padding:0;font:900 clamp(15px,3vw,23px)/1 system-ui}
+#letters button[aria-pressed=true],#letters button.traced{background:#ffdf91;color:#172135}
+#letters button:disabled{pointer-events:none;opacity:1}
+@media (max-width:640px){
+ .tl{inset:8px 8px auto;max-width:none}
+ #swim button,#camera button{min-height:42px}
+}
+#letters button:focus-visible { outline:2px solid #5ce1e6; outline-offset:3px; }
+body.flat #letters button{background:transparent;border:0;border-radius:0;color:#33281f}
+body.flat #letters button[aria-pressed=true],body.flat #letters button.traced{color:#fff;text-shadow:0 1px 5px #543106;background:#6c450c80}
+#carried-fish{position:fixed;left:0;top:0;width:36px;height:36px;pointer-events:none;z-index:10;filter:drop-shadow(0 1px 4px #331e09)}
+#cancel-placement { margin-top:5px; }
+#swim button.gate-direction { color:#fff2be; border-color:#ffcf5c; }
+@media (max-width:640px) {
+  #cancel-placement { min-height:40px; }
+}
+
+#replay{margin-top:8px;padding-top:8px;border-top:1px solid #314261}
+#replay-result{font-variant-numeric:tabular-nums}
+#replay-steps{position:relative;max-height:min(20dvh,155px);overflow:auto;padding-left:28px;margin-top:6px;color:#cbd7ec;font-size:12px}
+#replay-steps button{text-align:left;width:100%;margin-bottom:3px}
+#replay-steps button[aria-current=step]{border-color:#ffcf5c;color:#fff4d2}
+#replay-steps button[data-result=Failed]{border-color:#ff8f86;color:#ffd2cd}
+#replay button:disabled{opacity:.45;cursor:default}
+body.replaying .bc{visibility:hidden}
+
+#letters button{touch-action:none}
+
+/* Distant banks frame the illuminated playing field. */
+.gorge{position:fixed;inset:0;pointer-events:none;background:
+  radial-gradient(circle at 79% 18%,#f6dfb880 0 1.65vmin,#b4caca19 1.8vmin,transparent 9vmin),
+  radial-gradient(ellipse at 74% 40%,#41677648,transparent 54%)}
+.gorge::before,.gorge::after{content:'';position:absolute;inset:18% 0 0;background:linear-gradient(#35516791,#0e2732b0);clip-path:polygon(0 19%,8% 30%,13% 27%,23% 46%,29% 42%,37% 56%,51% 66%,65% 52%,74% 48%,82% 30%,90% 35%,100% 11%,100% 100%,0 100%)}
+.gorge::after{inset:36% 0 0;background:linear-gradient(#142e40,#081322);clip-path:polygon(0 12%,12% 25%,20% 27%,31% 49%,43% 62%,56% 61%,70% 54%,81% 32%,91% 25%,100% 8%,100% 100%,0 100%)}
+canvas{position:relative}
+body.crossed .bc{border-color:#ad915b;color:#ffe8b0}
+body.crossed .bc .tip{color:inherit;font-size:15px;letter-spacing:.08em}
+#sound[aria-pressed=true]{color:#a7e7d8}
+
+#turn-tier{color:#c3fff4;background:#164e48;border-color:#76dcca}

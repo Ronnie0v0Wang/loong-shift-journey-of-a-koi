@@ -39,3 +39,20 @@ The five-title-click developer menu is still available. The chapter configuratio
 ## Edit the game modules
 
 The standalone HTML is generated. Edit chapters, sprites, physics and the direction pad under `src/`, then run `python3 scripts/build.py`. The development-only `?stage=workshop` opens a 4×7 board to exercise the shared engine.
+
+## Voxel Dragon Gates demo
+
+Play [Lower Gate](prototypes/beyond-stone.html) and continue to Middle Gate after the leap, or [start at Middle Gate](prototypes/middle-gate.html). Both files work offline and include the developer replay for the active chapter.
+
+Edit a chapter’s board, story, and replay sequence in `src/levels/voxel/`. The registry sets chapter order. Swimming, current direction and tier rotation live in `src/engine/voxel-pond.js`. The renderer, styles and replay panel live in `src/ui/voxel/`. Input, audio and the standalone page shell live in `src/beyond-stone/`.
+
+Rebuild both entry points after changing shared code.
+
+```sh
+python3 scripts/build.py --beyond-stone
+python3 scripts/build.py --middle-gate
+```
+
+## Earlier 3D Lower Gate prototype
+
+Open [Lower Gate](prototypes/lower-gate.html) to try the voxel puzzle. Its level data, rules, and renderer are in `src/lower-gate/`. Run `python3 scripts/build.py --lower-gate` to rebuild the standalone prototype.

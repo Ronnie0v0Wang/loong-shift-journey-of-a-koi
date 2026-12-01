@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KOI SHIFT · 下门</title>
+<!-- LOWER_GATE_STYLES -->
+</head>
+<body>
+<header class="frame"><strong>KOI SHIFT</strong><span>龙门峡谷 · 第一道门</span><button id="reset" type="button">重开</button></header>
+<main class="frame">
+  <section class="intro"><div><h1>激流险滩</h1><p>瀑布挡住了去路。小锦鲤需要 <strong>FISH</strong>，才有力气跃过下门。</p></div><p class="mode" id="mode">立体 · 可拧切片</p></section>
+  <div class="play">
+    <section class="pond" aria-label="龙门水域">
+      <canvas id="pond" aria-label="4×4×4 体素池塘"></canvas>
+      <p id="notice" role="status" aria-live="polite">拖动水域旋转视角。拧动上方的切片，看看字块从上面会拼成什么。</p>
+    </section>
+    <aside aria-label="操作面板">
+      <div class="control"><h2>切片</h2><div id="tiers"></div><p>3 / 2 / 1 顺时针，配合 Alt 逆时针。</p></div>
+      <div class="control"><h2>降维快门</h2><button type="button" id="shutter" aria-pressed="false">按住 SHIFT</button><p>双击 SHIFT 或快门按钮，可锁定或退出俯视。</p></div>
+      <div class="control"><h2>游动</h2><div id="swim" aria-label="俯视游动方向"></div><p>方向键、WASD 或屏幕方向键。游到金色起跳格，朝龙门跃起。</p></div>
+    </aside>
+  </div>
+  <details><summary>提示</summary><p>只读每列最上面的字块。池水不会遮住字。</p><details><summary>查看造词方向</summary><p>先顺时针拧 Tier 3，再逆时针拧 Tier 2。按住 SHIFT 读取拼成的一行。</p></details></details>
+</main>
+<!-- LOWER_GATE_SCRIPTS -->
+</body>
+</html>

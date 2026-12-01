@@ -24,6 +24,7 @@ const StageMechanics = (() => {
       allowDragonPearl: true,
       dragonInkOffering: true,
       canMoveSundial,
+      vortexLanding: landing,
       vortexSocket: socket,
       vortexReady(board) {
         const [r, c] = landing;
