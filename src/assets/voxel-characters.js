@@ -1,8 +1,8 @@
 const VoxelSpriteLibrary = (() => {
-  const UNIT = 4; // 离屏像素放大倍率，保证点阵锐利清晰
-  const TILE_PX = 24 * UNIT; // 1 格 = 96x96 离屏像素
+  const UNIT = 4; // Offscreen pixel scale.
+  const TILE_PX = 24 * UNIT; // Offscreen tile resolution.
 
-  // 原版 4 种鲤鱼绘制（1 格 = 24x24 逻辑单位）
+  // Four koi states on a 24 by 24 sprite.
   function renderKoiOffscreen(kind, phase) {
     const c = document.createElement('canvas');
     c.width = TILE_PX;
@@ -28,7 +28,7 @@ const VoxelSpriteLibrary = (() => {
     rect(17, 8, 3, 3, '#fff'); rect(17, 9, 1, 1, '#0f172a');
     rect(19, 13, kind >= 2 ? 5 : 3, 1, '#f59e0b'); rect(19, 15, kind >= 2 ? 4 : 2, 1, '#f59e0b');
 
-    // 额心朱砂月牙斑
+    // Crimson crescent on the forehead.
     ctx.globalAlpha = Math.max(0.6, phase);
     for (const [a, b] of [[-1, -1], [-1, 0], [0, 1], [1, 1], [2, 0]]) {
       rect(15 + a * 0.65, 6.6 + b * 0.65, 0.68, 0.68, '#a61532');
@@ -37,8 +37,8 @@ const VoxelSpriteLibrary = (() => {
     return c;
   }
 
-  // 原版 5 格龙/蛇绘制（5 格 = 120x24 逻辑单位）
-  // state: 0 断角残爪半龙半蛇 | 1 无肢白蛇 | 2 L3抽髓笼白蛇 | 3 真结局玉色白蛇 | 4 假结局僵硬金龙
+  // Five-tile Loong and serpent sprites.
+  // State order matches the character gallery.
   function renderLoongOffscreen(state, phase) {
     const c = document.createElement('canvas');
     c.width = 5 * TILE_PX;
@@ -74,7 +74,7 @@ const VoxelSpriteLibrary = (() => {
     ];
     const p = palettes[state ?? 0];
 
-    // 5格波浪躯干
+    // Five-tile curving body.
     rect(112, 11, 5, 3, p.tail);
     rect(105, 10, 8, 5, p.tail);
     rect(96, 9, 10, 7, p.tail);
@@ -111,7 +111,7 @@ const VoxelSpriteLibrary = (() => {
       rect(76, 19, 4, 4, '#ca8a04'); rect(74, 22, 5, 2, '#fef08a');
     }
 
-    // Q版大头
+    // Oversized head.
     rect(5, 6, 19, 13, p.head);
     rect(3, 9, 4, 8, p.head);
     rect(6, 17, 16, 2, p.belly);
@@ -151,7 +151,7 @@ const VoxelSpriteLibrary = (() => {
       rect(20, 1, 2, 5, p.horn);
     }
 
-    // 额心朱砂月牙斑（与小鲤鱼同频闪烁）
+    // Crimson crescent pulses in sync with the koi.
     if (state !== 4) {
       ctx.globalAlpha = Math.max(0.6, phase);
       for (const [ca, cb] of [[-1, -1], [-1, 0], [0, 1], [1, 1], [2, 0]]) {
@@ -173,7 +173,7 @@ const VoxelSpriteLibrary = (() => {
     return c;
   }
 
-  // 将整张像素画布整体投射进 3D 格子位置 (x, y, z)，占 tiles 个格宽
+  // Project the pixel canvas into the 3D scene.
   function emitSpriteIn3D(offscreen, x, y, z, tiles, ctx3d, opts = {}) {
     const { ctx, project, scale, isFlat, reducedMotion } = ctx3d;
     const pt = project(x, y, z);
@@ -200,7 +200,7 @@ const VoxelSpriteLibrary = (() => {
     }];
   }
 
-  // 关卡统一调用入口：
+  // Common level rendering entry point.
   // spec: { type: 'koi' | 'loong', x, y, z, kind?, state?, flipX?, lift?, sizeMul? }
   function emit(spec, ctx3d) {
     const pulsePhase = ctx3d.reducedMotion ? 1 : (0.6 + 0.4 * Math.sin(ctx3d.phase * Math.PI * 2));

@@ -73,8 +73,8 @@ if __name__ == "__main__":
     parser.add_argument("--release", action="store_true", help="Disable developer mode in the output.")
     parser.add_argument("--check", action="store_true", help="Fail if the output differs from the current sources.")
     args = parser.parse_args()
-    if args.return_journey and args.stage not in {"middle", "upper"}:
-        parser.error("--return-journey requires --stage middle or --stage upper.")
+    if args.return_journey and args.stage not in {"lower", "middle", "upper"}:
+        parser.error("--return-journey requires --stage lower, middle or upper.")
     if args.assets:
         name = "koi-sprites" if args.assets == "characters" else "voxel-props"
         default_output = PROJECT_ROOT / "prototypes" / f"{name}.html"

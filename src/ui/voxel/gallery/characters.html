@@ -51,12 +51,12 @@ code{
 <body>
 <header>
   <div>
-    <h1>Koi Shift · 3D 立方体素材库（原版像素点阵 + 3D 格投影）</h1>
-    <p class="sub">1 格鲤鱼（24×24 点阵）· 5 格龙蛇（120×24 点阵）· 离屏像素点阵整体投射进 3D 立方体格，保持原版萌感</p>
+    <h1>Koi Shift · 3D Character Library</h1>
+    <p class="sub">One-tile koi and five-tile ancestors. Pixel sprites are projected into the voxel scene.</p>
   </div>
   <div class="controls">
-    <button id="btn-flat" type="button" aria-pressed="false">2D 快门视角：关</button>
-    <button id="btn-reset-cam" type="button">重置 3D 视角</button>
+    <button id="btn-flat" type="button" aria-pressed="false">2D shutter · Off</button>
+    <button id="btn-reset-cam" type="button">Reset 3D View</button>
   </div>
 </header>
 
@@ -67,18 +67,17 @@ code{
 
 
 /* =========================================================================
- * 陈列测试台：展示 4 种原版可爱鲤鱼（各1格）与 5 种龙蛇状态（各5格）在 3D 格子中的效果
  * ========================================================================= */
 const DEMO_CARDS = [
-  { title: '鲤鱼 · 初始小鲤鱼 (1格)', code: "{ type:'koi', kind:0, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 0, x: 0, y: 0, z: 0 }, cols: 1 },
-  { title: '鲤鱼 · L1 金鳞 (1格)', code: "{ type:'koi', kind:1, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 1, x: 0, y: 0, z: 0 }, cols: 1 },
-  { title: '鲤鱼 · L2 龙须 (1格)', code: "{ type:'koi', kind:2, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 2, x: 0, y: 0, z: 0 }, cols: 1 },
-  { title: '鲤鱼 · 真结局半金 (1格)', code: "{ type:'koi', kind:3, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 3, x: 0, y: 0, z: 0 }, cols: 1 },
-  { title: '龙蛇 · 断角残爪半龙半蛇 (5格)', code: "{ type:'loong', state:0, x:2, y:0, z:0 }", spec: { type: 'loong', state: 0, x: 2, y: 0, z: 0 }, cols: 5 },
-  { title: '龙蛇 · 无肢白蛇 (5格)', code: "{ type:'loong', state:1, x:2, y:0, z:0 }", spec: { type: 'loong', state: 1, x: 2, y: 0, z: 0 }, cols: 5 },
-  { title: '龙蛇 · L3 抽髓笼白蛇 (5格)', code: "{ type:'loong', state:2, x:2, y:0, z:0 }", spec: { type: 'loong', state: 2, x: 2, y: 0, z: 0 }, cols: 5 },
-  { title: '龙蛇 · 真结局玉色白蛇 (5格)', code: "{ type:'loong', state:3, x:2, y:0, z:0 }", spec: { type: 'loong', state: 3, x: 2, y: 0, z: 0 }, cols: 5 },
-  { title: '龙蛇 · 假结局僵硬金龙 (5格)', code: "{ type:'loong', state:4, x:2, y:0, z:0 }", spec: { type: 'loong', state: 4, x: 2, y: 0, z: 0 }, cols: 5 }
+  { title: 'Koi | Young (1 tile)', code: "{ type:'koi', kind:0, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 0, x: 0, y: 0, z: 0 }, cols: 1 },
+  { title: 'Koi | Golden scales (1 tile)', code: "{ type:'koi', kind:1, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 1, x: 0, y: 0, z: 0 }, cols: 1 },
+  { title: 'Koi | Loong whiskers (1 tile)', code: "{ type:'koi', kind:2, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 2, x: 0, y: 0, z: 0 }, cols: 1 },
+  { title: 'Koi | Half gold (1 tile)', code: "{ type:'koi', kind:3, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 3, x: 0, y: 0, z: 0 }, cols: 1 },
+  { title: 'Ancestor | Broken horn and claw (5 tiles)', code: "{ type:'loong', state:0, x:2, y:0, z:0 }", spec: { type: 'loong', state: 0, x: 2, y: 0, z: 0 }, cols: 5 },
+  { title: 'Ancestor | White serpent (5 tiles)', code: "{ type:'loong', state:1, x:2, y:0, z:0 }", spec: { type: 'loong', state: 1, x: 2, y: 0, z: 0 }, cols: 5 },
+  { title: 'Ancestor | Captive white serpent (5 tiles)', code: "{ type:'loong', state:2, x:2, y:0, z:0 }", spec: { type: 'loong', state: 2, x: 2, y: 0, z: 0 }, cols: 5 },
+  { title: 'Ancestor | Jade serpent (5 tiles)', code: "{ type:'loong', state:3, x:2, y:0, z:0 }", spec: { type: 'loong', state: 3, x: 2, y: 0, z: 0 }, cols: 5 },
+  { title: 'Golden Loong | False ending (5 tiles)', code: "{ type:'loong', state:4, x:2, y:0, z:0 }", spec: { type: 'loong', state: 4, x: 2, y: 0, z: 0 }, cols: 5 }
 ];
 
 let isFlat = false;
@@ -91,7 +90,7 @@ const btnReset = document.getElementById('btn-reset-cam');
 btnFlat.addEventListener('click', () => {
   isFlat = !isFlat;
   btnFlat.setAttribute('aria-pressed', String(isFlat));
-  btnFlat.textContent = `2D 快门视角：${isFlat ? '开' : '关'}`;
+  btnFlat.textContent = `2D shutter · ${isFlat ? 'On' : 'Off'}`;
 });
 btnReset.addEventListener('click', () => { yaw = 0.18; pitch = 0.42; });
 
@@ -164,7 +163,6 @@ function drawCard(card, now) {
   };
 
   const queue = [];
-  // 1格或5格底板方格，直观对齐格子宽度
   for (let gx = 0; gx < cols; gx++) {
     const p0 = project(gx - 0.48, -0.35, -0.48);
     const p1 = project(gx + 0.48, -0.35, -0.48);

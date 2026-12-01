@@ -4,7 +4,6 @@ const lowerGateStage = {
   opening:'The reed roots lie bare. Our ancestor leaped the stone and became the sky. The little koi needs FISH to climb the falls.',
   victory:'You crossed the Lower Gate! A reed leaf spins in the pool above.',
   story:{
-    returning:'The falls roar just as before. This time, look beneath the pond.',
     drop:'A gold minnow splashes into the pool. Swim over to it.',
     growth:'A golden scale drifts down—a blessing from above.',
     underside:'A tail lies beneath the stone.'
@@ -38,4 +37,15 @@ const lowerGateStage = {
   letters: [
     [0,3,1,'S'], [1,3,0,'H'], [2,3,2,'I'], [3,3,3,'F'], [4,3,4,'T']
   ]
+};
+
+lowerGateStage.returnStage={
+  ...lowerGateStage,
+  opening:'The falls roar just as before. Look beneath the pond, then see what changes when you feed.',
+  victory:'The koi clears the Lower Gate again. Its new scales shine, but the tail below has grown dim.',
+  story:{
+    ...lowerGateStage.story,
+    growth:'Your scales turn gold. Something beneath the pond goes still.',
+    underside:'The tail below changes when the koi grows. Look before and after feeding.'
+  }
 };

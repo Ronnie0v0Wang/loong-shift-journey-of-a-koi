@@ -51,12 +51,12 @@ code{
 <body>
 <header>
   <div>
-    <h1>Koi Shift · 3D 场景与龙系部件素材库</h1>
-    <p class="sub">荷花 · 龙丹 · 龙鳞 · 龙爪 · 龙门 · 石头 · 激流（24×24 点阵 → 3D 格子整体投射）</p>
+    <h1>Koi Shift · 3D Prop Library</h1>
+    <p class="sub">Procedural props projected from 24 × 24 pixel art into the voxel scene.</p>
   </div>
   <div class="controls">
-    <button id="btn-flat" type="button" aria-pressed="false">2D 快门视角：关</button>
-    <button id="btn-reset-cam" type="button">重置 3D 视角</button>
+    <button id="btn-flat" type="button" aria-pressed="false">2D shutter · Off</button>
+    <button id="btn-reset-cam" type="button">Reset 3D View</button>
   </div>
 </header>
 
@@ -67,22 +67,21 @@ code{
 
 
 /* =========================================================================
- * 陈列台（可拖拽旋转 3D 视角、切换 2D 快门）
  * ========================================================================= */
 const PROP_CARDS = [
-  { title: '下门 · 露根芦苇', code: "{ type:'reeds' }", spec: {type:'reeds',x:0,y:0,z:0} },
-  { title: '下门 · 金色龙尾', code: "{ type:'loongTail' }", spec: {type:'loongTail',x:0,y:0,z:0,sizeMul:.72} },
-  { title: '下门 · 褪灰龙尾', code: "{ type:'loongTail', drained:true }", spec: {type:'loongTail',drained:true,x:0,y:0,z:0,sizeMul:.72} },
-  { title: '荷花 · lotus', code: "{ type:'lotus', x:0, y:0, z:0 }", spec: { type: 'lotus', x: 0, y: 0, z: 0 } },
-  { title: '龙丹 · 金丹 (pearl)', code: "{ type:'pearl', variant:'gold', x:0, y:0, z:0 }", spec: { type: 'pearl', variant: 'gold', x: 0, y: 0, z: 0 } },
-  { title: '龙丹 · 玉丹 (jade)', code: "{ type:'pearl', variant:'jade', x:0, y:0, z:0 }", spec: { type: 'pearl', variant: 'jade', x: 0, y: 0, z: 0 } },
-  { title: '龙鳞 · 金鳞 (scale)', code: "{ type:'scale', variant:'gold', x:0, y:0, z:0 }", spec: { type: 'scale', variant: 'gold', x: 0, y: 0, z: 0 } },
-  { title: '龙鳞 · 朱砂鳞 (crimson)', code: "{ type:'scale', variant:'crimson', x:0, y:0, z:0 }", spec: { type: 'scale', variant: 'crimson', x: 0, y: 0, z: 0 } },
-  { title: '龙爪 · 金爪 (claw)', code: "{ type:'claw', variant:'gold', x:0, y:0, z:0 }", spec: { type: 'claw', variant: 'gold', x: 0, y: 0, z: 0 } },
-  { title: '龙爪 · 断趾残爪 (broken)', code: "{ type:'claw', variant:'broken', x:0, y:0, z:0 }", spec: { type: 'claw', variant: 'broken', x: 0, y: 0, z: 0 } },
-  { title: '龙门 · 天门 (gate)', code: "{ type:'gate', ready:true, x:0, y:0, z:0 }", spec: { type: 'gate', ready: true, x: 0, y: 0, z: 0 } },
-  { title: '石头 · 岩块 (stone)', code: "{ type:'stone', x:0, y:0, z:0 }", spec: { type: 'stone', x: 0, y: 0, z: 0 } },
-  { title: '激流 · 奔流 (torrent)', code: "{ type:'torrent', x:0, y:0, z:0 }", spec: { type: 'torrent', x: 0, y: 0, z: 0 } }
+  { title: 'Lower Gate | Exposed reeds', code: "{ type:'reeds' }", spec: {type:'reeds',x:0,y:0,z:0} },
+  { title: 'Lower Gate | Golden tail', code: "{ type:'loongTail' }", spec: {type:'loongTail',x:0,y:0,z:0,sizeMul:.72} },
+  { title: 'Lower Gate | Faded tail', code: "{ type:'loongTail', drained:true }", spec: {type:'loongTail',drained:true,x:0,y:0,z:0,sizeMul:.72} },
+  { title: 'Lotus', code: "{ type:'lotus', x:0, y:0, z:0 }", spec: { type: 'lotus', x: 0, y: 0, z: 0 } },
+  { title: 'Golden pearl', code: "{ type:'pearl', variant:'gold', x:0, y:0, z:0 }", spec: { type: 'pearl', variant: 'gold', x: 0, y: 0, z: 0 } },
+  { title: 'Jade pearl', code: "{ type:'pearl', variant:'jade', x:0, y:0, z:0 }", spec: { type: 'pearl', variant: 'jade', x: 0, y: 0, z: 0 } },
+  { title: 'Golden scale', code: "{ type:'scale', variant:'gold', x:0, y:0, z:0 }", spec: { type: 'scale', variant: 'gold', x: 0, y: 0, z: 0 } },
+  { title: 'Crimson scale', code: "{ type:'scale', variant:'crimson', x:0, y:0, z:0 }", spec: { type: 'scale', variant: 'crimson', x: 0, y: 0, z: 0 } },
+  { title: 'Golden claw', code: "{ type:'claw', variant:'gold', x:0, y:0, z:0 }", spec: { type: 'claw', variant: 'gold', x: 0, y: 0, z: 0 } },
+  { title: 'Broken claw', code: "{ type:'claw', variant:'broken', x:0, y:0, z:0 }", spec: { type: 'claw', variant: 'broken', x: 0, y: 0, z: 0 } },
+  { title: 'Loong Gate', code: "{ type:'gate', ready:true, x:0, y:0, z:0 }", spec: { type: 'gate', ready: true, x: 0, y: 0, z: 0 } },
+  { title: 'Boulder', code: "{ type:'stone', x:0, y:0, z:0 }", spec: { type: 'stone', x: 0, y: 0, z: 0 } },
+  { title: 'Torrent', code: "{ type:'torrent', x:0, y:0, z:0 }", spec: { type: 'torrent', x: 0, y: 0, z: 0 } }
 ];
 
 let isFlat = false;
@@ -93,7 +92,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.getElementById('btn-flat').addEventListener('click', e => {
   isFlat = !isFlat;
   e.currentTarget.setAttribute('aria-pressed', String(isFlat));
-  e.currentTarget.textContent = `2D 快门视角：${isFlat ? '开' : '关'}`;
+  e.currentTarget.textContent = `2D shutter · ${isFlat ? 'On' : 'Off'}`;
 });
 document.getElementById('btn-reset-cam').addEventListener('click', () => { yaw = 0.22; pitch = 0.44; });
 

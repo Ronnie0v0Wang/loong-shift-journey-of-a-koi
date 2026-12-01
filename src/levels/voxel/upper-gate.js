@@ -4,7 +4,7 @@ const upperStage={
   victory:'The Shift is complete; Heaven allows only one loong.',
   currentHint:'The current will not carry you there. Perhaps the river only needs turning.',
   startsGrown:true,sealed:true,
-  words:[{w:'SHIFT',dir:2},{w:'HIT',dir:1}],
+  words:[{w:'SHIFT',dir:2}],
   art:{grownKoi:2,
     props:[{type:'torrent',x:2,y:2,z:1,sizeMul:.86},{type:'pearl',variant:'gold',x:4,y:3.1,z:0,sizeMul:.95,hideFlat:true}],
     underside:{type:'loong',state:2,x:2,y:-1.04,z:2,sizeMul:.9,depthBias:.3},
@@ -15,4 +15,10 @@ const upperStage={
     [2,1,2,'water',[1,0]],[1,1,1,'water',[-1,0]],[3,1,1,'water',[-1,0]],[3,1,3,'water',[1,0]],
     [2,2,1,'water',[0,-1]],[2,2,0,'launch'],[4,2,0,'gate']],
   letters:[[4,3,0,'S'],[3,3,3,'H'],[2,3,2,'I'],[1,3,4,'F'],[0,3,1,'T']]
+};
+
+upperStage.returnStage={
+  ...upperStage,
+  opening:'The gate is sealed again. Look beneath the cube before you choose how to cross.',
+  words:[...upperStage.words,{w:'HIT',dir:1}]
 };

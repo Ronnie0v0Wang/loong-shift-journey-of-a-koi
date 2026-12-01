@@ -280,10 +280,10 @@ const SpriteCatalog = (() => {
 
 // assets/voxel-characters.js
 const VoxelSpriteLibrary = (() => {
-  const UNIT = 4; // 离屏像素放大倍率，保证点阵锐利清晰
-  const TILE_PX = 24 * UNIT; // 1 格 = 96x96 离屏像素
+  const UNIT = 4; // Offscreen pixel scale.
+  const TILE_PX = 24 * UNIT; // Offscreen tile resolution.
 
-  // 原版 4 种鲤鱼绘制（1 格 = 24x24 逻辑单位）
+  // Four koi states on a 24 by 24 sprite.
   function renderKoiOffscreen(kind, phase) {
     const c = document.createElement('canvas');
     c.width = TILE_PX;
@@ -309,7 +309,7 @@ const VoxelSpriteLibrary = (() => {
     rect(17, 8, 3, 3, '#fff'); rect(17, 9, 1, 1, '#0f172a');
     rect(19, 13, kind >= 2 ? 5 : 3, 1, '#f59e0b'); rect(19, 15, kind >= 2 ? 4 : 2, 1, '#f59e0b');
 
-    // 额心朱砂月牙斑
+    // Crimson crescent on the forehead.
     ctx.globalAlpha = Math.max(0.6, phase);
     for (const [a, b] of [[-1, -1], [-1, 0], [0, 1], [1, 1], [2, 0]]) {
       rect(15 + a * 0.65, 6.6 + b * 0.65, 0.68, 0.68, '#a61532');
@@ -318,8 +318,8 @@ const VoxelSpriteLibrary = (() => {
     return c;
   }
 
-  // 原版 5 格龙/蛇绘制（5 格 = 120x24 逻辑单位）
-  // state: 0 断角残爪半龙半蛇 | 1 无肢白蛇 | 2 L3抽髓笼白蛇 | 3 真结局玉色白蛇 | 4 假结局僵硬金龙
+  // Five-tile Loong and serpent sprites.
+  // State order matches the character gallery.
   function renderLoongOffscreen(state, phase) {
     const c = document.createElement('canvas');
     c.width = 5 * TILE_PX;
@@ -355,7 +355,7 @@ const VoxelSpriteLibrary = (() => {
     ];
     const p = palettes[state ?? 0];
 
-    // 5格波浪躯干
+    // Five-tile curving body.
     rect(112, 11, 5, 3, p.tail);
     rect(105, 10, 8, 5, p.tail);
     rect(96, 9, 10, 7, p.tail);
@@ -392,7 +392,7 @@ const VoxelSpriteLibrary = (() => {
       rect(76, 19, 4, 4, '#ca8a04'); rect(74, 22, 5, 2, '#fef08a');
     }
 
-    // Q版大头
+    // Oversized head.
     rect(5, 6, 19, 13, p.head);
     rect(3, 9, 4, 8, p.head);
     rect(6, 17, 16, 2, p.belly);
@@ -432,7 +432,7 @@ const VoxelSpriteLibrary = (() => {
       rect(20, 1, 2, 5, p.horn);
     }
 
-    // 额心朱砂月牙斑（与小鲤鱼同频闪烁）
+    // Crimson crescent pulses in sync with the koi.
     if (state !== 4) {
       ctx.globalAlpha = Math.max(0.6, phase);
       for (const [ca, cb] of [[-1, -1], [-1, 0], [0, 1], [1, 1], [2, 0]]) {
@@ -454,7 +454,7 @@ const VoxelSpriteLibrary = (() => {
     return c;
   }
 
-  // 将整张像素画布整体投射进 3D 格子位置 (x, y, z)，占 tiles 个格宽
+  // Project the pixel canvas into the 3D scene.
   function emitSpriteIn3D(offscreen, x, y, z, tiles, ctx3d, opts = {}) {
     const { ctx, project, scale, isFlat, reducedMotion } = ctx3d;
     const pt = project(x, y, z);
@@ -481,7 +481,7 @@ const VoxelSpriteLibrary = (() => {
     }];
   }
 
-  // 关卡统一调用入口：
+  // Common level rendering entry point.
   // spec: { type: 'koi' | 'loong', x, y, z, kind?, state?, flipX?, lift?, sizeMul? }
   function emit(spec, ctx3d) {
     const pulsePhase = ctx3d.reducedMotion ? 1 : (0.6 + 0.4 * Math.sin(ctx3d.phase * Math.PI * 2));
@@ -523,7 +523,7 @@ const VoxelPropLibrary = (() => {
     return { c, ctx };
   }
 
-  // 1. 荷花 (lotus)：翠绿荷叶 + 粉白花瓣 + 金黄花蕊，带轻微呼吸起伏
+  // Lotus leaves, petals, and center.
   function renderLotusOffscreen(phase) {
     const { c, ctx } = makeOffscreen();
     const bob = Math.round(Math.sin(phase * Math.PI * 2) * 0.5);
@@ -531,22 +531,22 @@ const VoxelPropLibrary = (() => {
       ctx.fillStyle = color;
       ctx.fillRect(a * UNIT, (b + bob) * UNIT, w * UNIT, h * UNIT);
     };
-    // 荷叶
+    // Leaves.
     rect(4, 15, 16, 4, '#15803d');
     rect(6, 14, 12, 6, '#22c55e');
     rect(8, 15, 8, 3, '#86efac');
     rect(11, 14, 2, 2, '#14532d');
-    // 花瓣
+    // Petals.
     rect(6, 10, 4, 5, '#f472b6');
     rect(14, 10, 4, 5, '#f472b6');
     rect(9, 7, 6, 7, '#fbcfe8');
     rect(10, 6, 4, 3, '#fdf2f8');
-    // 花蕊
+    // Flower center.
     rect(11, 9, 2, 2, '#facc15');
     return c;
   }
 
-  // 2. 龙丹 / 龙珠 (pearl / loongPearl)：鎏金圆珠 + 内部流光 + 闪烁高光
+  // Gold and jade pearls.
   function renderPearlOffscreen(phase, kind = 'gold') {
     const { c, ctx } = makeOffscreen();
     const floatY = Math.round(Math.sin(phase * Math.PI * 2) * 0.8);
@@ -567,7 +567,7 @@ const VoxelPropLibrary = (() => {
     rect(9, 8, 4, 4, core);
     rect(11, 12, 3, 3, core);
 
-    // 同频闪烁星芒
+    // Pulsing sparkle.
     ctx.globalAlpha = 0.55 + 0.45 * Math.sin(phase * Math.PI * 4);
     rect(16, 4, 2, 2, spark);
     rect(5, 16, 1, 1, spark);
@@ -575,7 +575,7 @@ const VoxelPropLibrary = (() => {
     return c;
   }
 
-  // 3. 龙鳞 (scale)：单片菱形/扇形鳞片，支持 'gold' | 'crimson' | 'jade' | 'white'
+  // Scale palette variants.
   function renderScaleOffscreen(phase, variant = 'gold') {
     const { c, ctx } = makeOffscreen();
     const tilt = Math.round(Math.sin(phase * Math.PI * 2) * 0.5);
@@ -599,7 +599,7 @@ const VoxelPropLibrary = (() => {
     return c;
   }
 
-  // 4. 龙爪 (claw)：锐利三趾龙爪，支持 'gold' | 'jade' | 'broken'（残缺/断趾状态）
+  // Claw palette variants.
   function renderClawOffscreen(phase, variant = 'gold') {
     const { c, ctx } = makeOffscreen();
     const flex = Math.round(Math.sin(phase * Math.PI * 2) * 0.6);
@@ -611,16 +611,16 @@ const VoxelPropLibrary = (() => {
     const palm = variant === 'jade' ? '#6ee7b7' : isBroken ? '#b45309' : '#f59e0b';
     const nail = variant === 'jade' ? '#fef9c3' : '#fef08a';
 
-    // 掌部与腕部
+    // Palm and wrist.
     rect(12, 11, 8, 7, palm);
     rect(10, 9, 7, 7, palm);
-    // 上趾
+    // Upper toe.
     rect(6, 5 + flex, 5, 3, palm);
     rect(3, 4 + flex, 3, 2, nail);
-    // 中趾
+    // Middle toe.
     rect(5, 10, 6, 3, palm);
     rect(2, 10, 3, 2, nail);
-    // 下趾（残缺态下缺失或变短）
+    // Lower toe.
     if (!isBroken) {
       rect(6, 15 - flex, 5, 3, palm);
       rect(3, 16 - flex, 3, 2, nail);
@@ -642,32 +642,32 @@ const VoxelPropLibrary = (() => {
     return c;
   }
 
-  // 5. 龙门 (gate)：鎏金双柱横匾天门，支持 'normal' | 'ready'（发光待跃态）
+  // Gate and ready-to-leap variants.
   function renderGateOffscreen(phase, ready = false) {
     const { c, ctx } = makeOffscreen();
     const rect = (a, b, w, h, color) => {
       ctx.fillStyle = color;
       ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
     };
-    // 门楣与宝顶
+    // Lintel and roof.
     rect(2, 4, 20, 3, '#7c2d12');
     rect(3, 5, 18, 2, '#facc15');
     rect(10, 1, 4, 3, '#fde047');
-    // 左右门柱
+    // Pillars.
     rect(4, 7, 3, 14, '#b45309');
     rect(5, 7, 1, 14, '#fbbf24');
     rect(17, 7, 3, 14, '#b45309');
     rect(18, 7, 1, 14, '#fbbf24');
-    // 门洞光幕
+    // Portal glow.
     ctx.globalAlpha = ready ? (0.45 + 0.35 * Math.sin(phase * Math.PI * 3)) : 0.25;
     rect(7, 7, 10, 14, ready ? '#fef08a' : '#fef3c7');
     ctx.globalAlpha = 1;
-    // 基座
+    // Plinth.
     rect(3, 20, 18, 2, '#78350f');
     return c;
   }
 
-  // 6. 石头 (stone)：厚重圆润青灰岩块 + 高光与暗面阴影
+  // Stone highlights and shadows.
   function renderStoneOffscreen() {
     const { c, ctx } = makeOffscreen();
     const rect = (a, b, w, h, color) => {
@@ -683,7 +683,7 @@ const VoxelPropLibrary = (() => {
     return c;
   }
 
-  // 7. 激流 (torrent)：流动浪花条带 + 白色水沫，随 phase 连续推进
+  // Animated torrent foam.
   function renderTorrentOffscreen(phase) {
     const { c, ctx } = makeOffscreen();
     const shift = Math.floor((phase * 8) % 8);
@@ -799,7 +799,6 @@ const lowerGateStage = {
   opening:'The reed roots lie bare. Our ancestor leaped the stone and became the sky. The little koi needs FISH to climb the falls.',
   victory:'You crossed the Lower Gate! A reed leaf spins in the pool above.',
   story:{
-    returning:'The falls roar just as before. This time, look beneath the pond.',
     drop:'A gold minnow splashes into the pool. Swim over to it.',
     growth:'A golden scale drifts down—a blessing from above.',
     underside:'A tail lies beneath the stone.'
@@ -835,39 +834,42 @@ const lowerGateStage = {
   ]
 };
 
+lowerGateStage.returnStage={
+  ...lowerGateStage,
+  opening:'The falls roar just as before. Look beneath the pond, then see what changes when you feed.',
+  victory:'The koi clears the Lower Gate again. Its new scales shine, but the tail below has grown dim.',
+  story:{
+    ...lowerGateStage.story,
+    growth:'Your scales turn gold. Something beneath the pond goes still.',
+    underside:'The tail below changes when the koi grows. Look before and after feeding.'
+  }
+};
+
 // levels/voxel/middle-gate.js
 const middleGateStage = {
   key:'middle',
   title:'Middle Gate',
-  opening:'Above the falls, the river turns back on itself. Board the eddy and ride it to the far bank.',
+  opening:'A gap cuts off the current. Find FIT among the amber stones.',
   victory:'You crossed the Middle Gate! The current releases you into still water. Thunder rolls above the last gate.',
   currentHint:'Arrows show the exit direction of each current tile. Turn the tier with the koi aboard.',
   startsGrown:true,
-  art:{ grownKoi:2 },
+  art:{
+    grownKoi:1,
+    shiftedKoi:2,
+    waterMaterial:'mirror',
+    props:[{type:'torrent',x:3,y:2,z:1,sizeMul:.86}]
+  },
   size:5,
-  start:{x:0,y:0,z:2},
+  start:{x:0,y:0,z:3},
   turningTier:1,
   launch:{x:2,y:2,z:0},
   gate:{x:4,y:2,z:0},
   leap:[1,0],
   fixedTiles:[
-    [0,0,1,'water'], [0,0,2,'water'], [0,0,3,'water'], [0,0,4,'water'],
-    [1,1,2,'water',[-1,0]], [1,1,3,'water',[0,-1]], [2,1,2,'water',[-1,0]],
-    [2,2,0,'launch'], [3,2,1,'water'], [4,2,0,'gate']
+    [0,0,2,'water'], [0,0,3,'water'], [0,0,4,'water'],
+    [1,1,3,'water',[0,-1]],
+    [2,2,0,'launch'], [3,2,1,'water',[-1,0]], [4,2,0,'gate']
   ],
-  letters:[]
-};
-
-/* 修复后的中门回程设计：
- * - 激流(torrent)位于水道末端/云阶水道(3,2,1)，代表奔涌向云阶的激流；断爪未嵌入断口前，断口(1,1,2)截断了前往(1,1,3)的衔接
- * - 只有真正能通向下一格的出口才显示箭头，去除无意义的冗余箭头
- * - 拼出 FIT 后拾取断爪，嵌入断口(1,1,2)修复水路；随后拧动水层对准(2,2,0)起跳格，沿激流与箭头游向云阶跃过中门
- */
-middleGateStage.returnStage={
-  ...middleGateStage,
-  opening:'The river is cut at a dark socket. Spell FIT to forge a loong claw – the missing piece that mends the river – then ride the river to the Loong Gate.',
-  victory:'The repaired current and torrent carry you to the ledge and through the Middle Gate.',
-  currentHint:'An arrow is the only direction you can leave a pool. Plug the socket with the claw, then turn the water layer until its arrow points at the gold takeoff tile.',
   word:'FIT',
   wordDirection:0,
   fitTile:[1,1,2,[-1,0]],
@@ -877,24 +879,22 @@ middleGateStage.returnStage={
     placed:'Step 3/5 · Claw fitted, the river flows again. Now swim onto the raised blue water layer: tap a pool with a cyan glow.',
     wrongFace:'Turn the view back until F-I-T reads left to right.'
   },
-  art:{
-    grownKoi:1,
-    shiftedKoi:2,
-    waterMaterial:'mirror',
-    reflection:{state:0,shiftedState:1,x:2,y:.035,z:4,width:2.86,length:.9},
-    props:[
-      {type:'torrent',x:3,y:2,z:1,sizeMul:.86}
-    ]
-  },
-  start:{x:0,y:0,z:3},
-  fixedTiles:[
-    [0,0,2,'water'], [0,0,3,'water'], [0,0,4,'water'],
-    [1,1,3,'water',[0,-1]],
-    [2,2,0,'launch'], [3,2,1,'water',[-1,0]], [4,2,0,'gate']
-  ],
   letters:[
     [0,3,1,'S'], [1,3,3,'F'], [2,3,2,'I'], [3,3,3,'T'], [4,3,1,'H']
   ]
+};
+
+middleGateStage.returnStage={
+  ...middleGateStage,
+  opening:'The same gap cuts off the current. Watch the water mirror when you spell FIT again.',
+  story:{
+    ...middleGateStage.story,
+    fit:'Your whiskers glow as the ancestor loses its claw and becomes a white serpent. Tap the glowing socket to place the claw.'
+  },
+  art:{
+    ...middleGateStage.art,
+    reflection:{state:0,shiftedState:1,x:2,y:.035,z:4,width:2.86,length:.9}
+  }
 };
 
 // levels/voxel/upper-gate.js
@@ -904,7 +904,7 @@ const upperStage={
   victory:'The Shift is complete; Heaven allows only one loong.',
   currentHint:'The current will not carry you there. Perhaps the river only needs turning.',
   startsGrown:true,sealed:true,
-  words:[{w:'SHIFT',dir:2},{w:'HIT',dir:1}],
+  words:[{w:'SHIFT',dir:2}],
   art:{grownKoi:2,
     props:[{type:'torrent',x:2,y:2,z:1,sizeMul:.86},{type:'pearl',variant:'gold',x:4,y:3.1,z:0,sizeMul:.95,hideFlat:true}],
     underside:{type:'loong',state:2,x:2,y:-1.04,z:2,sizeMul:.9,depthBias:.3},
@@ -915,6 +915,12 @@ const upperStage={
     [2,1,2,'water',[1,0]],[1,1,1,'water',[-1,0]],[3,1,1,'water',[-1,0]],[3,1,3,'water',[1,0]],
     [2,2,1,'water',[0,-1]],[2,2,0,'launch'],[4,2,0,'gate']],
   letters:[[4,3,0,'S'],[3,3,3,'H'],[2,3,2,'I'],[1,3,4,'F'],[0,3,1,'T']]
+};
+
+upperStage.returnStage={
+  ...upperStage,
+  opening:'The gate is sealed again. Look beneath the cube before you choose how to cross.',
+  words:[...upperStage.words,{w:'HIT',dir:1}]
 };
 
 // levels/voxel/registry.js

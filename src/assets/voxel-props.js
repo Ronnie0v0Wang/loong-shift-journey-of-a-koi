@@ -11,7 +11,7 @@ const VoxelPropLibrary = (() => {
     return { c, ctx };
   }
 
-  // 1. 荷花 (lotus)：翠绿荷叶 + 粉白花瓣 + 金黄花蕊，带轻微呼吸起伏
+  // Lotus leaves, petals, and center.
   function renderLotusOffscreen(phase) {
     const { c, ctx } = makeOffscreen();
     const bob = Math.round(Math.sin(phase * Math.PI * 2) * 0.5);
@@ -19,22 +19,22 @@ const VoxelPropLibrary = (() => {
       ctx.fillStyle = color;
       ctx.fillRect(a * UNIT, (b + bob) * UNIT, w * UNIT, h * UNIT);
     };
-    // 荷叶
+    // Leaves.
     rect(4, 15, 16, 4, '#15803d');
     rect(6, 14, 12, 6, '#22c55e');
     rect(8, 15, 8, 3, '#86efac');
     rect(11, 14, 2, 2, '#14532d');
-    // 花瓣
+    // Petals.
     rect(6, 10, 4, 5, '#f472b6');
     rect(14, 10, 4, 5, '#f472b6');
     rect(9, 7, 6, 7, '#fbcfe8');
     rect(10, 6, 4, 3, '#fdf2f8');
-    // 花蕊
+    // Flower center.
     rect(11, 9, 2, 2, '#facc15');
     return c;
   }
 
-  // 2. 龙丹 / 龙珠 (pearl / loongPearl)：鎏金圆珠 + 内部流光 + 闪烁高光
+  // Gold and jade pearls.
   function renderPearlOffscreen(phase, kind = 'gold') {
     const { c, ctx } = makeOffscreen();
     const floatY = Math.round(Math.sin(phase * Math.PI * 2) * 0.8);
@@ -55,7 +55,7 @@ const VoxelPropLibrary = (() => {
     rect(9, 8, 4, 4, core);
     rect(11, 12, 3, 3, core);
 
-    // 同频闪烁星芒
+    // Pulsing sparkle.
     ctx.globalAlpha = 0.55 + 0.45 * Math.sin(phase * Math.PI * 4);
     rect(16, 4, 2, 2, spark);
     rect(5, 16, 1, 1, spark);
@@ -63,7 +63,7 @@ const VoxelPropLibrary = (() => {
     return c;
   }
 
-  // 3. 龙鳞 (scale)：单片菱形/扇形鳞片，支持 'gold' | 'crimson' | 'jade' | 'white'
+  // Scale palette variants.
   function renderScaleOffscreen(phase, variant = 'gold') {
     const { c, ctx } = makeOffscreen();
     const tilt = Math.round(Math.sin(phase * Math.PI * 2) * 0.5);
@@ -87,7 +87,7 @@ const VoxelPropLibrary = (() => {
     return c;
   }
 
-  // 4. 龙爪 (claw)：锐利三趾龙爪，支持 'gold' | 'jade' | 'broken'（残缺/断趾状态）
+  // Claw palette variants.
   function renderClawOffscreen(phase, variant = 'gold') {
     const { c, ctx } = makeOffscreen();
     const flex = Math.round(Math.sin(phase * Math.PI * 2) * 0.6);
@@ -99,16 +99,16 @@ const VoxelPropLibrary = (() => {
     const palm = variant === 'jade' ? '#6ee7b7' : isBroken ? '#b45309' : '#f59e0b';
     const nail = variant === 'jade' ? '#fef9c3' : '#fef08a';
 
-    // 掌部与腕部
+    // Palm and wrist.
     rect(12, 11, 8, 7, palm);
     rect(10, 9, 7, 7, palm);
-    // 上趾
+    // Upper toe.
     rect(6, 5 + flex, 5, 3, palm);
     rect(3, 4 + flex, 3, 2, nail);
-    // 中趾
+    // Middle toe.
     rect(5, 10, 6, 3, palm);
     rect(2, 10, 3, 2, nail);
-    // 下趾（残缺态下缺失或变短）
+    // Lower toe.
     if (!isBroken) {
       rect(6, 15 - flex, 5, 3, palm);
       rect(3, 16 - flex, 3, 2, nail);
@@ -130,32 +130,32 @@ const VoxelPropLibrary = (() => {
     return c;
   }
 
-  // 5. 龙门 (gate)：鎏金双柱横匾天门，支持 'normal' | 'ready'（发光待跃态）
+  // Gate and ready-to-leap variants.
   function renderGateOffscreen(phase, ready = false) {
     const { c, ctx } = makeOffscreen();
     const rect = (a, b, w, h, color) => {
       ctx.fillStyle = color;
       ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
     };
-    // 门楣与宝顶
+    // Lintel and roof.
     rect(2, 4, 20, 3, '#7c2d12');
     rect(3, 5, 18, 2, '#facc15');
     rect(10, 1, 4, 3, '#fde047');
-    // 左右门柱
+    // Pillars.
     rect(4, 7, 3, 14, '#b45309');
     rect(5, 7, 1, 14, '#fbbf24');
     rect(17, 7, 3, 14, '#b45309');
     rect(18, 7, 1, 14, '#fbbf24');
-    // 门洞光幕
+    // Portal glow.
     ctx.globalAlpha = ready ? (0.45 + 0.35 * Math.sin(phase * Math.PI * 3)) : 0.25;
     rect(7, 7, 10, 14, ready ? '#fef08a' : '#fef3c7');
     ctx.globalAlpha = 1;
-    // 基座
+    // Plinth.
     rect(3, 20, 18, 2, '#78350f');
     return c;
   }
 
-  // 6. 石头 (stone)：厚重圆润青灰岩块 + 高光与暗面阴影
+  // Stone highlights and shadows.
   function renderStoneOffscreen() {
     const { c, ctx } = makeOffscreen();
     const rect = (a, b, w, h, color) => {
@@ -171,7 +171,7 @@ const VoxelPropLibrary = (() => {
     return c;
   }
 
-  // 7. 激流 (torrent)：流动浪花条带 + 白色水沫，随 phase 连续推进
+  // Animated torrent foam.
   function renderTorrentOffscreen(phase) {
     const { c, ctx } = makeOffscreen();
     const shift = Math.floor((phase * 8) % 8);

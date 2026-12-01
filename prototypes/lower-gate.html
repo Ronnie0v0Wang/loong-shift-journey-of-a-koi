@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KOI SHIFT · 下门</title>
+<title>KOI SHIFT · Lower Gate</title>
 <style>
 :root{color-scheme:dark;--ink:#edf3e6;--muted:#a8c3ba;--line:#355a57;--panel:#142b2e;--mark:#f4cf84;font:16px system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -58,21 +58,21 @@ details p{margin-top:5px}
 </style>
 </head>
 <body>
-<header class="frame"><strong>KOI SHIFT</strong><span>龙门峡谷 · 第一道门</span><button id="reset" type="button">重开</button></header>
+<header class="frame"><strong>KOI SHIFT</strong><span>Loong Gorge · Lower Gate</span><button id="reset" type="button">Reset</button></header>
 <main class="frame">
-  <section class="intro"><div><h1>激流险滩</h1><p>瀑布挡住了去路。小锦鲤需要 <strong>FISH</strong>，才有力气跃过下门。</p></div><p class="mode" id="mode">立体 · 可拧切片</p></section>
+  <section class="intro"><div><h1>The Rapids</h1><p>A waterfall blocks the route. The koi needs <strong>FISH</strong> to leap through the Lower Gate.</p></div><p class="mode" id="mode">3D · Turn tiers</p></section>
   <div class="play">
-    <section class="pond" aria-label="龙门水域">
-      <canvas id="pond" aria-label="4×4×4 体素池塘"></canvas>
-      <p id="notice" role="status" aria-live="polite">拖动水域旋转视角。拧动上方的切片，看看字块从上面会拼成什么。</p>
+    <section class="pond" aria-label="Loong Gate pond">
+      <canvas id="pond" aria-label="4×4×4 voxel pond"></canvas>
+      <p id="notice" role="status" aria-live="polite">Drag to orbit. Turn the upper tiers and see what the letters spell from above.</p>
     </section>
-    <aside aria-label="操作面板">
-      <div class="control"><h2>切片</h2><div id="tiers"></div><p>3 / 2 / 1 顺时针，配合 Alt 逆时针。</p></div>
-      <div class="control"><h2>降维快门</h2><button type="button" id="shutter" aria-pressed="false">按住 SHIFT</button><p>双击 SHIFT 或快门按钮，可锁定或退出俯视。</p></div>
-      <div class="control"><h2>游动</h2><div id="swim" aria-label="俯视游动方向"></div><p>方向键、WASD 或屏幕方向键。游到金色起跳格，朝龙门跃起。</p></div>
+    <aside aria-label="Controls">
+      <div class="control"><h2>Tiers</h2><div id="tiers"></div><p>3 / 2 / 1 turn clockwise. Hold Alt to turn counterclockwise.</p></div>
+      <div class="control"><h2>Projection shutter</h2><button type="button" id="shutter" aria-pressed="false">Hold SHIFT</button><p>Double-tap SHIFT or the shutter to lock or leave the overhead view.</p></div>
+      <div class="control"><h2>Swim</h2><div id="swim" aria-label="Overhead swim controls"></div><p>Use the arrows, WASD or the on-screen controls. Swim from the gold takeoff tile toward the gate to leap.</p></div>
     </aside>
   </div>
-  <details><summary>提示</summary><p>只读每列最上面的字块。池水不会遮住字。</p><details><summary>查看造词方向</summary><p>先顺时针拧 Tier 3，再逆时针拧 Tier 2。按住 SHIFT 读取拼成的一行。</p></details></details>
+  <details><summary>Hint</summary><p>Read the top letter in each column. Water does not cover letters.</p><details><summary>Show the tier solution</summary><p>Turn Tier 3 clockwise, then turn Tier 2 counterclockwise. Hold SHIFT to read the resulting row.</p></details></details>
 </main>
 <script>
 // assets/sprites.js
@@ -387,13 +387,13 @@ function createLowerGate(level) {
     const row = document.createElement('div');
     row.className = 'tier';
     const label = document.createElement('span');
-    label.textContent = tier===1 ? 'Tier 1 · 铜锁' : `Tier ${tier}`;
+    label.textContent = tier===1 ? 'Tier 1 · Brass lock' : `Tier ${tier}`;
     row.append(label);
-    for (const [direction,arrow,verb] of [[1,'↻','顺时针'],[-1,'↺','逆时针']]) {
+    for (const [direction,arrow,verb] of [[1,'↻','clockwise'],[-1,'↺','counterclockwise']]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = arrow;
-      button.setAttribute('aria-label',`Tier ${tier} ${verb}旋移`);
+      button.setAttribute('aria-label',`Tier ${tier} ${verb} turn`);
       button.addEventListener('click',()=>turn(tier,direction));
       row.append(button);
       tierButtons.push(button);
@@ -404,7 +404,7 @@ function createLowerGate(level) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = ['↑','←','↓','→'][i];
-    button.setAttribute('aria-label',['向上游','向左游','向下游','向右游'][i]);
+    button.setAttribute('aria-label',['Swim up','Swim left','Swim down','Swim right'][i]);
     button.addEventListener('click',()=>swim(i));
     document.getElementById('swim').append(button);
     return button;
@@ -414,8 +414,8 @@ function createLowerGate(level) {
     document.body.classList.toggle('flat',displayedFlat);
     shutterButton.setAttribute('aria-pressed',displayedFlat);
     document.getElementById('mode').textContent = displayedFlat
-      ? (locked ? '俯视 · 已锁定' : '俯视 · 可游动')
-      : '立体 · 可拧切片';
+      ? (locked ? 'Overhead · Locked' : 'Overhead · Swim')
+      : '3D · Turn tiers';
     for (const button of tierButtons) button.setAttribute('aria-disabled',displayedFlat || game.state.won);
     for (const button of swimButtons) button.setAttribute('aria-disabled',!displayedFlat || game.state.won);
   }
@@ -428,13 +428,13 @@ function createLowerGate(level) {
     if (!displayedFlat || game.state.won) return;
     if (game.shutter()) {
       flashTime = performance.now();
-      speak('FISH！一条金鱼落入水中。绕过重石，游上去吃掉它。');
+      speak('FISH! A gold minnow falls into the pond. Swim around the boulder to eat it.');
     } else if (game.state.grown) {
-      speak('锦鲤有力气了。到金色起跳格，朝瀑布跃起。');
+      speak('The koi is stronger. Reach the gold takeoff tile and leap toward the waterfall.');
     } else if (game.state.forged) {
-      speak('金鱼仍在原处。沿水路游过去。');
+      speak('The gold minnow is still there. Follow the water to it.');
     } else {
-      speak('从这里读每列最高的字块。想改排列，先退出俯视。');
+      speak('Read the highest letter in each column. Close the shutter to rearrange them.');
     }
   }
   function pressShutter(source) {
@@ -455,28 +455,28 @@ function createLowerGate(level) {
     updateShutter();
   }
   function turn(tier, direction) {
-    if (flat()) { if (!game.state.won) speak('快门锁住了切片。退出俯视后再拧。'); return; }
+    if (flat()) { if (!game.state.won) speak('The shutter locks the tiers. Close it before turning.'); return; }
     if (transition && performance.now()-transition.start<200 && !reducedMotion.matches) return;
     const result=game.rotate(tier,direction);
     if (result==='locked') {
       shakeTime=performance.now();
-      speak('重石压住铜锁槽。Tier 1 转不动。');
+      speak('The heavy boulder locks the brass socket. Tier 1 cannot turn.');
     } else if (result==='turned') {
       transition={tier,direction,start:performance.now()};
-      speak(`Tier ${tier} 已转 90°。按住 SHIFT 查看字块投影。`);
+      speak(`Tier ${tier} turned 90°. Hold SHIFT to check the projection.`);
     }
   }
   function swim(index) {
-    if (!flat()) { if (!game.state.won) speak('按住 SHIFT 或双击快门进入俯视，才能游动。'); return; }
+    if (!flat()) { if (!game.state.won) speak('Hold SHIFT or double-tap the shutter to swim in overhead view.'); return; }
     if (!reducedMotion.matches && performance.now()-flashTime<160) return;
     const result=game.swim(...directions[index]);
     const messages={
-      weak:'瀑布前需要一跃。先吃鱼，让锦鲤长大。',
-      gap:'这里没有水路。',
-      blocked:'有障碍挡住了水路。试试从另一侧绕过去。',
-      swam:game.state.grown ? '沿水路游向金色的起跳格。' : '高低水面在俯视里接通了。',
-      ate:'锦鲤长大了。游到金色起跳格，朝龙门按方向键。',
-      leap:'锦鲤跃过了第一道门！'
+      weak:'Eat the minnow to gain enough strength to leap.',
+      gap:'There is no water here.',
+      blocked:'An obstacle blocks the way. Try going around.',
+      swam:game.state.grown ? 'Follow the water to the gold takeoff tile.' : 'Separated water levels connect in the overhead view.',
+      ate:'The koi has grown. Reach the gold takeoff tile and swim toward the gate.',
+      leap:'The koi crossed the Lower Gate!'
     };
     if (result==='leap') leapTime=performance.now();
     if (messages[result]) speak(messages[result]);

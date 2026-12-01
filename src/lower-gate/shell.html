@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KOI SHIFT · 下门</title>
+<title>KOI SHIFT · Lower Gate</title>
 <!-- LOWER_GATE_STYLES -->
 </head>
 <body>
-<header class="frame"><strong>KOI SHIFT</strong><span>龙门峡谷 · 第一道门</span><button id="reset" type="button">重开</button></header>
+<header class="frame"><strong>KOI SHIFT</strong><span>Loong Gorge · Lower Gate</span><button id="reset" type="button">Reset</button></header>
 <main class="frame">
-  <section class="intro"><div><h1>激流险滩</h1><p>瀑布挡住了去路。小锦鲤需要 <strong>FISH</strong>，才有力气跃过下门。</p></div><p class="mode" id="mode">立体 · 可拧切片</p></section>
+  <section class="intro"><div><h1>The Rapids</h1><p>A waterfall blocks the route. The koi needs <strong>FISH</strong> to leap through the Lower Gate.</p></div><p class="mode" id="mode">3D · Turn tiers</p></section>
   <div class="play">
-    <section class="pond" aria-label="龙门水域">
-      <canvas id="pond" aria-label="4×4×4 体素池塘"></canvas>
-      <p id="notice" role="status" aria-live="polite">拖动水域旋转视角。拧动上方的切片，看看字块从上面会拼成什么。</p>
+    <section class="pond" aria-label="Loong Gate pond">
+      <canvas id="pond" aria-label="4×4×4 voxel pond"></canvas>
+      <p id="notice" role="status" aria-live="polite">Drag to orbit. Turn the upper tiers and see what the letters spell from above.</p>
     </section>
-    <aside aria-label="操作面板">
-      <div class="control"><h2>切片</h2><div id="tiers"></div><p>3 / 2 / 1 顺时针，配合 Alt 逆时针。</p></div>
-      <div class="control"><h2>降维快门</h2><button type="button" id="shutter" aria-pressed="false">按住 SHIFT</button><p>双击 SHIFT 或快门按钮，可锁定或退出俯视。</p></div>
-      <div class="control"><h2>游动</h2><div id="swim" aria-label="俯视游动方向"></div><p>方向键、WASD 或屏幕方向键。游到金色起跳格，朝龙门跃起。</p></div>
+    <aside aria-label="Controls">
+      <div class="control"><h2>Tiers</h2><div id="tiers"></div><p>3 / 2 / 1 turn clockwise. Hold Alt to turn counterclockwise.</p></div>
+      <div class="control"><h2>Projection shutter</h2><button type="button" id="shutter" aria-pressed="false">Hold SHIFT</button><p>Double-tap SHIFT or the shutter to lock or leave the overhead view.</p></div>
+      <div class="control"><h2>Swim</h2><div id="swim" aria-label="Overhead swim controls"></div><p>Use the arrows, WASD or the on-screen controls. Swim from the gold takeoff tile toward the gate to leap.</p></div>
     </aside>
   </div>
-  <details><summary>提示</summary><p>只读每列最上面的字块。池水不会遮住字。</p><details><summary>查看造词方向</summary><p>先顺时针拧 Tier 3，再逆时针拧 Tier 2。按住 SHIFT 读取拼成的一行。</p></details></details>
+  <details><summary>Hint</summary><p>Read the top letter in each column. Water does not cover letters.</p><details><summary>Show the tier solution</summary><p>Turn Tier 3 clockwise, then turn Tier 2 counterclockwise. Hold SHIFT to read the resulting row.</p></details></details>
 </main>
 <!-- LOWER_GATE_SCRIPTS -->
 </body>

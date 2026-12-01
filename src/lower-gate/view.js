@@ -38,13 +38,13 @@
     const row = document.createElement('div');
     row.className = 'tier';
     const label = document.createElement('span');
-    label.textContent = tier===1 ? 'Tier 1 · 铜锁' : `Tier ${tier}`;
+    label.textContent = tier===1 ? 'Tier 1 · Brass lock' : `Tier ${tier}`;
     row.append(label);
-    for (const [direction,arrow,verb] of [[1,'↻','顺时针'],[-1,'↺','逆时针']]) {
+    for (const [direction,arrow,verb] of [[1,'↻','clockwise'],[-1,'↺','counterclockwise']]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = arrow;
-      button.setAttribute('aria-label',`Tier ${tier} ${verb}旋移`);
+      button.setAttribute('aria-label',`Tier ${tier} ${verb} turn`);
       button.addEventListener('click',()=>turn(tier,direction));
       row.append(button);
       tierButtons.push(button);
@@ -55,7 +55,7 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = ['↑','←','↓','→'][i];
-    button.setAttribute('aria-label',['向上游','向左游','向下游','向右游'][i]);
+    button.setAttribute('aria-label',['Swim up','Swim left','Swim down','Swim right'][i]);
     button.addEventListener('click',()=>swim(i));
     document.getElementById('swim').append(button);
     return button;
@@ -65,8 +65,8 @@
     document.body.classList.toggle('flat',displayedFlat);
     shutterButton.setAttribute('aria-pressed',displayedFlat);
     document.getElementById('mode').textContent = displayedFlat
-      ? (locked ? '俯视 · 已锁定' : '俯视 · 可游动')
-      : '立体 · 可拧切片';
+      ? (locked ? 'Overhead · Locked' : 'Overhead · Swim')
+      : '3D · Turn tiers';
     for (const button of tierButtons) button.setAttribute('aria-disabled',displayedFlat || game.state.won);
     for (const button of swimButtons) button.setAttribute('aria-disabled',!displayedFlat || game.state.won);
   }
@@ -79,13 +79,13 @@
     if (!displayedFlat || game.state.won) return;
     if (game.shutter()) {
       flashTime = performance.now();
-      speak('FISH！一条金鱼落入水中。绕过重石，游上去吃掉它。');
+      speak('FISH! A gold minnow falls into the pond. Swim around the boulder to eat it.');
     } else if (game.state.grown) {
-      speak('锦鲤有力气了。到金色起跳格，朝瀑布跃起。');
+      speak('The koi is stronger. Reach the gold takeoff tile and leap toward the waterfall.');
     } else if (game.state.forged) {
-      speak('金鱼仍在原处。沿水路游过去。');
+      speak('The gold minnow is still there. Follow the water to it.');
     } else {
-      speak('从这里读每列最高的字块。想改排列，先退出俯视。');
+      speak('Read the highest letter in each column. Close the shutter to rearrange them.');
     }
   }
   function pressShutter(source) {
@@ -106,28 +106,28 @@
     updateShutter();
   }
   function turn(tier, direction) {
-    if (flat()) { if (!game.state.won) speak('快门锁住了切片。退出俯视后再拧。'); return; }
+    if (flat()) { if (!game.state.won) speak('The shutter locks the tiers. Close it before turning.'); return; }
     if (transition && performance.now()-transition.start<200 && !reducedMotion.matches) return;
     const result=game.rotate(tier,direction);
     if (result==='locked') {
       shakeTime=performance.now();
-      speak('重石压住铜锁槽。Tier 1 转不动。');
+      speak('The heavy boulder locks the brass socket. Tier 1 cannot turn.');
     } else if (result==='turned') {
       transition={tier,direction,start:performance.now()};
-      speak(`Tier ${tier} 已转 90°。按住 SHIFT 查看字块投影。`);
+      speak(`Tier ${tier} turned 90°. Hold SHIFT to check the projection.`);
     }
   }
   function swim(index) {
-    if (!flat()) { if (!game.state.won) speak('按住 SHIFT 或双击快门进入俯视，才能游动。'); return; }
+    if (!flat()) { if (!game.state.won) speak('Hold SHIFT or double-tap the shutter to swim in overhead view.'); return; }
     if (!reducedMotion.matches && performance.now()-flashTime<160) return;
     const result=game.swim(...directions[index]);
     const messages={
-      weak:'瀑布前需要一跃。先吃鱼，让锦鲤长大。',
-      gap:'这里没有水路。',
-      blocked:'有障碍挡住了水路。试试从另一侧绕过去。',
-      swam:game.state.grown ? '沿水路游向金色的起跳格。' : '高低水面在俯视里接通了。',
-      ate:'锦鲤长大了。游到金色起跳格，朝龙门按方向键。',
-      leap:'锦鲤跃过了第一道门！'
+      weak:'Eat the minnow to gain enough strength to leap.',
+      gap:'There is no water here.',
+      blocked:'An obstacle blocks the way. Try going around.',
+      swam:game.state.grown ? 'Follow the water to the gold takeoff tile.' : 'Separated water levels connect in the overhead view.',
+      ate:'The koi has grown. Reach the gold takeoff tile and swim toward the gate.',
+      leap:'The koi crossed the Lower Gate!'
     };
     if (result==='leap') leapTime=performance.now();
     if (messages[result]) speak(messages[result]);

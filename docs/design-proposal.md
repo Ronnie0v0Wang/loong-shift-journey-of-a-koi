@@ -1,9 +1,12 @@
-# KOI SHIFT · 三门设计提案
+# KOI SHIFT Design Proposal
 
-核心发现是同一组立方体从不同方向可以读出不同的词。下门用 FISH 让玩家立刻看到这一发现如何改变水域里的行动。中门让水流方向随切片一起转，把前一关的空间操作变成渡过回流的方法。上门计划把找出口与最后一跃串起来，在越门时揭晓锦鲤如何化为 Loong。
+A change in perspective makes a word readable and changes what the koi can do. Each gate reuses that discovery with a different consequence. FISH makes the koi strong enough to leap. FIT turns a broken claw into the missing link in a current. SHIFT opens the final seal. HIT lets the returning player break the link between the captive ancestor and the pearl.
 
-## 体验与验收
+The first journey teaches the route and presents each gain as progress. The return journey uses the same obstacles so players can recognize which action causes each loss. The final choice becomes meaningful once the player recognizes the crimson crescent beneath Upper Gate.
 
-- 下门先用场景和金鱼反馈建立读词与成长的因果关系。误选、取消落点和转错切片都应能继续尝试。
-- 中门用箭头交代回流方向。逆流受阻后，玩家应能看懂下一次尝试，并在转错后恢复。
-- 上门延续既有观察、游动与拧层操作。雷光、落水和蜕变的演出随玩家动作触发，结局揭晓放在跃门之后。
+## Playtest criteria
+
+- At Lower Gate, players can recover from a wrong word, a cancelled drop, or a reversed tier.
+- At Middle Gate, the socket takes the claw in both journeys. Players can identify the current's exit and reach the ledge after turning the tier with the koi aboard.
+- At Upper Gate, the seal responds to SHIFT in both journeys. The return journey requires discovery of the ancestor before HIT can arm the strike. Both endings can be replayed.
+- Test the full campaign and individual gates with mouse, keyboard, and touch controls.
