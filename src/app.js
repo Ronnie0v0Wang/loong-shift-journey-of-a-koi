@@ -11,7 +11,7 @@ const AppController = (() => {
   let winterVortexAwake = false;
   let winterSecretUnlocked = false;
   let millenniumStitched = false;
-  let ascendedDragon = false;
+  let ascendedLoong = false;
   let fishLawSpawned = false;
   let recentFishDrop = null;
   let talismanInventory = [];
@@ -30,7 +30,7 @@ const AppController = (() => {
       winterVortexAwake,
       winterSecretUnlocked,
       millenniumStitched,
-      ascendedDragon,
+      ascendedLoong,
       fishLawSpawned,
       talismanInventory: [...talismanInventory],
       selectedTalismanIndex,
@@ -67,7 +67,7 @@ const AppController = (() => {
     winterVortexAwake = snap.winterVortexAwake;
     winterSecretUnlocked = snap.winterSecretUnlocked;
     millenniumStitched = snap.millenniumStitched;
-    ascendedDragon = !!snap.ascendedDragon;
+    ascendedLoong = !!snap.ascendedLoong;
     fishLawSpawned = !!snap.fishLawSpawned;
     talismanInventory = [...(snap.talismanInventory || [])];
     selectedTalismanIndex = Math.max(0, Math.min(snap.selectedTalismanIndex || 0, Math.max(0, talismanInventory.length - 1)));
@@ -95,7 +95,7 @@ const AppController = (() => {
     winterVortexAwake = false;
     winterSecretUnlocked = false;
     millenniumStitched = false;
-    ascendedDragon = false;
+    ascendedLoong = false;
     fishLawSpawned = false;
     recentFishDrop = null;
     talismanInventory = [];
@@ -122,7 +122,7 @@ const AppController = (() => {
 
   function isStageSolved() {
     const stage = LevelRegistry.STAGES[stageIdx];
-    return stage.isComplete?.({ board, winterSecretUnlocked, ascendedDragon }) ??
+    return stage.isComplete?.({ board, winterSecretUnlocked, ascendedLoong }) ??
       GridMathModule.checkBoardMatch(board, targetBoard);
   }
 
@@ -159,10 +159,10 @@ const AppController = (() => {
     }
     const tiles = board.flat();
     if (tiles.some(tile => tile.entity?.type === 'sundial' && tile.dome)) return 'A seal holds the Sundial in place.';
-    if (!tiles.some(tile => tile.entity?.dragon)) return 'The Snake left the Dragon Pearl for you.';
+    if (!tiles.some(tile => tile.entity?.loong)) return 'The Snake left the Loong Pearl for you.';
     if (tiles.some(tile => tile.entity?.type === 'jar')) return 'Open the jar to release the remaining Winter Ink.';
-    if (tiles.some(tile => tile.entity?.type === 'paint')) return 'Move the ink into the Golden Dragon to clear the last drop.';
-    return 'Bring the Golden Dragon to the marked landing.';
+    if (tiles.some(tile => tile.entity?.type === 'paint')) return 'Move the ink into the Golden Loong to clear the last drop.';
+    return 'Bring the Golden Loong to the marked landing.';
   }
 
   function springGuide(solved, koiSize) {
@@ -184,21 +184,21 @@ const AppController = (() => {
       return 'The boulder breaks the current. In its shelter, the koi sees a way upstream.';
     }
     if (stageIdx === 1 && tiles.some(tile => tile.entity?.type === 'snake')) {
-      return 'The dragon falls, drops the Dragon Pearl, and becomes a snake. You take the seat. You are still a koi.';
+      return 'The loong falls, drops the Loong Pearl, and becomes a snake. You take the seat. You are still a koi.';
     }
     if (stageIdx === 2 && tiles.some(tile => tile.entity?.type === 'snake' && !tile.dome)
-      && tiles.some(tile => tile.entity?.type === 'dragonPearl')) {
+      && tiles.some(tile => tile.entity?.type === 'loongPearl')) {
       return 'The snake recognizes your red hat. “I once leapt for the same seat. Take the pearl I couldn’t keep.”';
     }
-    if (stageIdx === 3 && koiEntity?.dragon) {
+    if (stageIdx === 3 && koiEntity?.loong) {
       if (winterSecretUnlocked) return 'The sundial turns. A thousand years rush through the opening.';
       return winterVortexAwake
         ? 'One seat, one fall, over and over. The current has opened a vortex. The sundial might turn the cycle.'
-        : 'The pearl made you a dragon. There is still only one seat. Another koi will come for it.';
+        : 'The pearl made you a loong. There is still only one seat. Another koi will come for it.';
     }
     if (stageIdx === 4 && millenniumStitched) {
-      return ascendedDragon
-        ? 'The dragon, the snake, and the new koi cross the gate together.'
+      return ascendedLoong
+        ? 'The loong, the snake, and the new koi cross the gate together.'
         : 'The four seasons meet at the gate. Its hinges can move now.';
     }
     return stage.story;
@@ -386,7 +386,7 @@ const AppController = (() => {
         const [r, c] = LevelRegistry.STAGES[stageIdx].mechanics.stitchGate;
         board[r][c].terrain = 'gate';
         AudioModule.playSFX('ascend');
-        showToast('FIT cast! The 6×6 array is stitched. The one-seat Dragon Gate is exposed at (2,2).', '🚪');
+        showToast('FIT cast! The 6×6 array is stitched. The one-seat Loong Gate is exposed at (2,2).', '🚪');
       }
     }
     return lawRes.events;
@@ -575,20 +575,20 @@ const AppController = (() => {
         if (ev.type === 'ATE_FISH') {
           sfx = 'eat';
           showToast(`Koi grew to Size Lv.${ev.size}.${stageIdx === 0 ? ' It can push the boulder now.' : ''}`, '🐟');
-        } else if (ev.type === 'DRAGON_EJECTED') {
+        } else if (ev.type === 'LOONG_EJECTED') {
           sfx = 'ascend';
-          showToast('THE GATE CYCLES! The dragon falls out, becomes a Snake, and drops the Dragon Pearl. You take the seat, still a Koi.', '🐉');
-        } else if (ev.type === 'ATE_DRAGON_PEARL') {
+          showToast('THE GATE CYCLES! The loong falls out, becomes a Snake, and drops the Loong Pearl. You take the seat, still a Koi.', '🐉');
+        } else if (ev.type === 'ATE_LOONG_PEARL') {
           sfx = 'ascend';
-          showToast('The Dragon Pearl is yours. Your Koi becomes the next Golden Dragon—but the one-seat rule remains.', '✨');
+          showToast('The Loong Pearl is yours. Your Koi becomes the next Golden Loong—but the one-seat rule remains.', '✨');
         } else if (ev.type === 'GATE_UNFOLDED') {
           sfx = 'ascend';
-          ascendedDragon = true;
+          ascendedLoong = true;
           AudioModule.setBPMIndex(3);
           spawnBurstParticles(window.innerWidth / 2, window.innerHeight / 2, '#facc15', 60);
           if (victoryTimer) clearTimeout(victoryTimer);
-          victoryTimer = setTimeout(() => { victoryTimer = null; if (ascendedDragon && stageIdx === 4) showAscensionModal(); }, 450);
-          showToast('THE RULE HAS SHIFTED! One seat becomes three. Tempo surges to 152 BPM. Dragon, Snake, and Koi enter together.', '🐉');
+          victoryTimer = setTimeout(() => { victoryTimer = null; if (ascendedLoong && stageIdx === 4) showAscensionModal(); }, 450);
+          showToast('THE RULE HAS SHIFTED! One seat becomes three. Tempo surges to 152 BPM. Loong, Snake, and Koi enter together.', '🐉');
         } else if (ev.type === 'SUNDIAL_AIMED') {
           sfx = 'shift';
           showToast(`Sundial anchored · needle aimed ${ev.facing}. Match the Winter Vision to awaken the Vortex; then arrows will move the Sundial.`, '🧭');
@@ -599,19 +599,19 @@ const AppController = (() => {
             spawnBurstParticles(window.innerWidth / 2, 140, '#fde047', 35);
             showToast('The needle meets the notch. A thousand years rush past.', '⏳');
           } else if (ev.facing === 'S' && stageIdx === 4 && millenniumStitched) {
-            ascendedDragon = true;
+            ascendedLoong = true;
             for (let r = 0; r < board.length; r++) {
               for (let c = 0; c < board[0].length; c++) {
-                if (board[r][c].entity?.type === 'koi') board[r][c].entity.dragon = true;
+                if (board[r][c].entity?.type === 'koi') board[r][c].entity.loong = true;
               }
             }
             spawnBurstParticles(window.innerWidth / 2, window.innerHeight / 2, '#facc15', 55);
             if (victoryTimer) clearTimeout(victoryTimer);
             victoryTimer = setTimeout(() => {
               victoryTimer = null;
-              if (ascendedDragon && stageIdx === 4) showAscensionModal();
+              if (ascendedLoong && stageIdx === 4) showAscensionModal();
             }, 450);
-            showToast('MILLENNIUM SHIFT! The Dragon Gate unfolds into three seats. Ascension!', '🐉');
+            showToast('MILLENNIUM SHIFT! The Loong Gate unfolds into three seats. Ascension!', '🐉');
           } else {
             showToast('The needle turns. The notch waits.', '🧭');
           }
@@ -626,7 +626,7 @@ const AppController = (() => {
           showToast(ev.drops > 0 ? 'Pearl gilded. One drop left for the Koi.' : 'Pearl gilded. The Gold Ink Pool is empty.', '🟡');
         } else if (ev.type === 'WINTER_INK_CLEARED') {
           sfx = 'forge';
-          showToast('The Golden Dragon cleared the last drop of Winter Ink.', '✨');
+          showToast('The Golden Loong cleared the last drop of Winter Ink.', '✨');
         } else if (ev.type === 'VORTEX_DOCKED') {
           sfx = 'forge';
           SelectionController.setSelection('board', [GridMathModule.keyOf(ev.r, ev.c)]);
@@ -661,7 +661,7 @@ const AppController = (() => {
     let koiEntity = null;
     for (const row of board) {
       for (const c of row) {
-        if (c.entity?.type === 'koi' && (!koiEntity || c.entity.dragon || (!koiEntity.dragon && (c.entity.size || 1) > (koiEntity.size || 1)))) {
+        if (c.entity?.type === 'koi' && (!koiEntity || c.entity.loong || (!koiEntity.loong && (c.entity.size || 1) > (koiEntity.size || 1)))) {
           koiEntity = c.entity;
         }
       }
@@ -702,8 +702,8 @@ const AppController = (() => {
       sizeGoal.textContent = `${remaining} MORE FISH`;
       sizeGoal.classList.remove('growth-ready');
     }
-    document.getElementById('koi-gold-badge').textContent = koiEntity?.dragon
-      ? 'GOLDEN DRAGON'
+    document.getElementById('koi-gold-badge').textContent = koiEntity?.loong
+      ? 'GOLDEN LOONG'
       : `Gold Lv.${koiEntity?.gold || 0}`;
     document.getElementById('bpm-badge').textContent = `${AudioModule.getBPM()} BPM`;
 
@@ -735,7 +735,7 @@ const AppController = (() => {
           : stageIdx === 4
             ? 'bg-amber-400'
             : 'bg-slate-200',
-        title: stageIdx === 4 ? 'Millennium · inspect the Dragon Gate on the board' : winterSecretUnlocked ? 'Millennium Gate Unlocked! Tap to activate!' : 'Locked Mystery Epoch'
+        title: stageIdx === 4 ? 'Millennium · inspect the Loong Gate on the board' : winterSecretUnlocked ? 'Millennium Gate Unlocked! Tap to activate!' : 'Locked Mystery Epoch'
       },
       {
         key: 'tempo',
@@ -861,7 +861,7 @@ const AppController = (() => {
       const seals = board.flat().filter(tile => tile.dome).length;
       if (!millenniumStitched) sundialStatus.textContent = seals
         ? `${seals} SEASON ${seals === 1 ? 'SEAL' : 'SEALS'} REMAINING` : 'SEALS BROKEN · STITCH THE ARRAY';
-      else if (ascendedDragon) sundialStatus.textContent = 'THREE SEATS · RULE BROKEN';
+      else if (ascendedLoong) sundialStatus.textContent = 'THREE SEATS · RULE BROKEN';
       else if (gateCell) sundialStatus.textContent = 'HINGES FREE · INSPECT THE GATE';
       else sundialStatus.textContent = 'GATE UNFOLDED · THREE BEINGS WELCOME';
     } else {
@@ -945,16 +945,16 @@ const AppController = (() => {
     let text;
     switch (entity?.type) {
       case 'koi':
-        text = entity.dragon ? 'Golden Dragon' : `Koi · Size Lv.${entity.size || 1} · Gold Lv.${entity.gold || 0}`;
+        text = entity.loong ? 'Golden Loong' : `Koi · Size Lv.${entity.size || 1} · Gold Lv.${entity.gold || 0}`;
         break;
-      case 'gateDragon': text = 'Dragon Gate · sleeping dragon'; break;
-      case 'gate': text = 'Dragon Gate'; break;
+      case 'gateLoong': text = 'Loong Gate · sleeping loong'; break;
+      case 'gate': text = 'Loong Gate'; break;
       case 'jar': text = `Gold Ink Jar · ${entity.drops} ${entity.drops === 1 ? 'drop' : 'drops'} inside`; break;
       case 'paint': text = `Gold Ink Pool · ${entity.drops} ${entity.drops === 1 ? 'drop left' : 'drops left'}`; break;
       case 'pearl': text = entity.gold ? 'Gold Pearl' : 'Pearl · ready to dye with one drop'; break;
       case 'pearlL':
-      case 'pearlR': text = 'Dragon Pearl fragment'; break;
-      case 'dragonPearl': text = 'Dragon Pearl'; break;
+      case 'pearlR': text = 'Loong Pearl fragment'; break;
+      case 'loongPearl': text = 'Loong Pearl'; break;
       case 'boulder': text = 'Boulder'; break;
       case 'lotus': text = 'Lotus'; break;
       case 'bait': text = 'Bait fish · swim into it to grow'; break;
@@ -964,7 +964,7 @@ const AppController = (() => {
           ? 'Docked Sundial · passage open' : 'Docked Sundial · arrows turn the needle';
         else text = cell.dome ? 'Sundial' : 'Sundial · arrows move it';
         break;
-      default: text = {rapid:'Rapid Current', vortex:'Spirit Vortex · fixed ring for the Sundial', gate:'Dragon Gate seat'}[cell.terrain] || 'Water';
+      default: text = {rapid:'Rapid Current', vortex:'Spirit Vortex · fixed ring for the Sundial', gate:'Loong Gate seat'}[cell.terrain] || 'Water';
     }
     if (!cell.dome) return text;
     return entity ? `${text} · sealed` : 'Spirit Dome';
@@ -983,7 +983,7 @@ const AppController = (() => {
     }
     const landing = LevelRegistry.STAGES[stageIdx].mechanics.vortexLanding;
     if (landing?.[0] === r && landing[1] === c) {
-      return cell.entity ? `Dragon Landing · ${describeTile(cell)}` : 'Dragon Landing';
+      return cell.entity ? `Loong Landing · ${describeTile(cell)}` : 'Loong Landing';
     }
     return describeTile(cell);
   }
@@ -1165,10 +1165,10 @@ const AppController = (() => {
 
   function showAscensionModal() {
     const overlay = document.getElementById('modal-overlay');
-    document.getElementById('modal-art').innerHTML = SpriteCatalog.render({ type: 'koi', size: 4, gold: 2, dragon: true });
-    document.getElementById('modal-title').textContent = '1,000-YEAR DRAGON ASCENSION!';
+    document.getElementById('modal-art').innerHTML = SpriteCatalog.render({ type: 'koi', size: 4, gold: 2, loong: true });
+    document.getElementById('modal-title').textContent = '1,000-YEAR LOONG ASCENSION!';
     document.getElementById('modal-body').textContent =
-      'The gate was never a prize for one winner. You changed its shape: one seat became a whole row. The Dragon, the Snake, and the new Koi enter together. Nothing had to be pushed out.';
+      'The gate was never a prize for one winner. You changed its shape: one seat became a whole row. The Loong, the Snake, and the new Koi enter together. Nothing had to be pushed out.';
     document.getElementById('modal-steps').classList.add('hidden');
     overlay.classList.remove('hidden');
     overlay.classList.add('flex');
@@ -1386,7 +1386,7 @@ const AppController = (() => {
   }
 
   function devDebug() {
-    return { stageIdx, stageKey: LevelRegistry.STAGES[stageIdx].key, board: GridMathModule.cloneBoard(board), selection: SelectionController.getSelection(), bpm: AudioModule.getBPM(), flags: { winterVortexAwake, winterSecretUnlocked, millenniumStitched, ascendedDragon }, solved: isStageSolved(), letters: VerbForgeModule.getLetters(), activeLaw: VerbForgeModule.getActiveLaw()?.id || null, inventory: [...talismanInventory] };
+    return { stageIdx, stageKey: LevelRegistry.STAGES[stageIdx].key, board: GridMathModule.cloneBoard(board), selection: SelectionController.getSelection(), bpm: AudioModule.getBPM(), flags: { winterVortexAwake, winterSecretUnlocked, millenniumStitched, ascendedLoong }, solved: isStageSolved(), letters: VerbForgeModule.getLetters(), activeLaw: VerbForgeModule.getActiveLaw()?.id || null, inventory: [...talismanInventory] };
   }
   return BUILD.developerMode ? { init, devJumpStage, devMaxKoi, devDebug } : { init };
 })();

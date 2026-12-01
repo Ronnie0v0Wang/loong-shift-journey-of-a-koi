@@ -132,8 +132,8 @@ function tileArt(contents, name = '') {
   return `<svg class="${name}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${contents}</svg>`;
 }
 
-function getKoiSVG(size = 1, gold = 0, facing = 'R', dragon = false) {
-  if (dragon) {
+function getKoiSVG(size = 1, gold = 0, facing = 'R', loong = false) {
+  if (loong) {
     return tileArt(`
       <path d="M10 41c5 13 28 14 34 2 5-11-11-18-16-10-3 5 2 9 7 7" fill="none" stroke="#693929" stroke-width="12" stroke-linecap="round"/>
       <path d="M10 40c5 13 27 14 33 2 5-10-11-17-15-10-3 5 2 9 7 7" fill="none" stroke="#f3b445" stroke-width="8" stroke-linecap="round"/>
@@ -141,7 +141,7 @@ function getKoiSVG(size = 1, gold = 0, facing = 'R', dragon = false) {
       <path d="M39 19c6-3 14 0 15 6l7 3-3 8-12 1-8-5-2-6z" fill="#ffd379" stroke="#693929" stroke-width="2.5" stroke-linejoin="round"/>
       <path d="m58 31 5-2m-6 6 6 2m-28-7-8 2" stroke="#fff0b1" stroke-width="1.6" stroke-linecap="round"/>
       <circle cx="48" cy="25" r="2.7" fill="#342522"/><circle cx="49" cy="24" r=".8" fill="#fff7d9"/>
-      <path d="m17 45 2-3m5 6 1-3m6 3 0-3" stroke="#a8542d" stroke-width="2" stroke-linecap="round"/>`, 'dragon-art');
+      <path d="m17 45 2-3m5 6 1-3m6 3 0-3" stroke="#a8542d" stroke-width="2" stroke-linecap="round"/>`, 'loong-art');
   }
   const sizeScales = [0.68, 0.88, 1.04, 1.16];
   const scale = sizeScales[Math.max(0, Math.min(4, size) - 1)];
@@ -216,15 +216,15 @@ const PEARL = `
   <path d="m47 16 3-5 3 5-3 5Z" fill="#fff3b5"/>`;
 
 function sprite(type, name = '') {
-  const art = { boulder:ROCK, lotus:LOTUS, bait:BAIT, snake:SNAKE, dragonPearl:PEARL, gate:GATE }[type];
+  const art = { boulder:ROCK, lotus:LOTUS, bait:BAIT, snake:SNAKE, loongPearl:PEARL, gate:GATE }[type];
   return art ? tileArt(art, name) : '';
 }
 
 const DIR = { up: [-1, 0, 'U'], down: [1, 0, 'D'], left: [0, -1, 'L'], right: [0, 1, 'R'] };
-const TITLE = { koi: 'Koi', boulder: 'Boulder', bait: 'Bait fish', lotus: 'Lotus', dragon: 'Sleeping dragon', snake: 'Snake', dragonPearl: 'Dragon pearl' };
+const TITLE = { koi: 'Koi', boulder: 'Boulder', bait: 'Bait fish', lotus: 'Lotus', loong: 'Sleeping loong', snake: 'Snake', loongPearl: 'Loong pearl' };
 const CHAPTERS = [
-  { name:'Spring', recipe:'FISH', word:'FISHT', story:'A koi swims beneath the waterfall. Above it, a sleeping dragon guards the only seat.' },
-  { name:'Summer', recipe:'HIT', word:'SHITF', story:'The dragon is still sleeping in the gate. There is room for only one.' }
+  { name:'Spring', recipe:'FISH', word:'FISHT', story:'A koi swims beneath the waterfall. Above it, a sleeping loong guards the only seat.' },
+  { name:'Summer', recipe:'HIT', word:'SHITF', story:'The loong is still sleeping in the gate. There is room for only one.' }
 ];
 const RECIPES = Object.fromEntries(CHAPTERS.map(({word, recipe}) => [word, recipe]));
 
@@ -232,7 +232,7 @@ function initial(stage) {
   return {
     stage, board: stage === 0
       ? ['koi', null, 'lotus', null, 'boulder', null, null, null, null]
-      : [null, 'dragon', null, 'koi', null, null, null, null, null],
+      : [null, 'loong', null, 'koi', null, null, null, null, null],
     size: stage + 1, facing:'R', selected:stage === 0 ? 0 : 3, letters:'SHIFT',
     group:[], spell:null, taught:stage === 1, sealed:stage === 1, bumped:false
   };
@@ -348,13 +348,13 @@ function applyAction(s, action) {
     if (board[behind]) return reject('The boulder needs empty water. Try pushing from another side or wrapping around the edge.');
     board[behind] = 'boulder';
     message = 'The boulder shifted.';
-  } else if (occupant === 'dragon') {
+  } else if (occupant === 'loong') {
     if (s.sealed) return reject('HIT can break the gate’s seal.');
     if (from !== 4 || action.dir !== 'up') return reject('Enter the gate from directly below.');
     board[7] = 'snake';
-    board[8] = 'dragonPearl';
+    board[8] = 'loongPearl';
     bumped = true;
-    message = 'The dragon fell, dropped its pearl, and became a snake.';
+    message = 'The loong fell, dropped its pearl, and became a snake.';
   } else if (occupant === 'bait') {
     size = Math.min(4,size + 1);
     message = 'The koi grew! It can push the boulder now.';
@@ -495,7 +495,7 @@ function render() {
     const gate = state.stage === 1 && i === 1;
     const marker = state.stage === 0 && i === 7 ? 'Rock goal' : state.stage === 0 && i === 8 ? 'Outlet' : gate ? state.sealed ? 'Sealed gate' : 'Gate' : '';
     const title = TITLE[type] || 'Water';
-    const piece = {koi:'Koi', boulder:'Rock', bait:'Bait', lotus:'Lotus', dragon:'Dragon', snake:'Snake', dragonPearl:'Pearl'}[type];
+    const piece = {koi:'Koi', boulder:'Rock', bait:'Bait', lotus:'Lotus', loong:'Loong', snake:'Snake', loongPearl:'Pearl'}[type];
     const aimable = state.spell === 'FISH' && waterTarget(state,i);
     node.tabIndex = i === boardFocus ? 0 : -1;
     node.setAttribute('aria-label',[title,marker,aimable ? 'drop FISH here' : hits.includes(i) ? 'spell target' : '', 'row ' + (Math.floor(i/3)+1) + ', column ' + (i%3+1)].filter(Boolean).join(', '));
@@ -505,7 +505,7 @@ function render() {
     node.toggleAttribute('data-aimable',aimable);
     node.toggleAttribute('data-splash',type === 'bait' && message.startsWith('Bait appeared'));
     const art = type === 'koi' ? getKoiSVG(state.size,0,state.facing) :
-      type === 'dragon' ? getKoiSVG(3,2,'R',true) : sprite(type);
+      type === 'loong' ? getKoiSVG(3,2,'R',true) : sprite(type);
     node.innerHTML = (gate ? sprite('gate', 'gate') : '') + art +
       (gate && state.sealed ? '<span class="seal"></span>' : '') + (marker ? '<span class="marker" aria-hidden="true">' + marker + '</span>' : '') +
       (piece ? '<span class="marker piece" aria-hidden="true">' + piece + '</span>' : '');
@@ -528,8 +528,8 @@ function render() {
   $('hintText').hidden = !hintOpen;
   $('hintText').textContent = hintText(state);
   $('complete').hidden = !solved(state);
-  $('ending').textContent = state.stage === 0 ? 'Beyond the outlet, one dragon waits.' :
-    'You took the only seat. The old dragon lost everything. And you are still a koi.';
+  $('ending').textContent = state.stage === 0 ? 'Beyond the outlet, one loong waits.' :
+    'You took the only seat. The old loong lost everything. And you are still a koi.';
   $('continue').textContent = state.stage === 0 ? 'Continue to Summer →' : 'Play again';
 }
 

@@ -23,8 +23,8 @@ const PiecePhysics = (() => {
     const koi = recipient.type === 'koi';
     const reward = context.stageGoldReward || 1;
     const alreadyDyed = koi ? (recipient.gold || 0) >= reward : recipient.gold;
-    // Winter's only drop can still clear after eating the Dragon Pearl.
-    const winterOffering = context.mechanics.dragonInkOffering && koi && recipient.dragon && alreadyDyed;
+    // Winter's only drop can still clear after eating the Loong Pearl.
+    const winterOffering = context.mechanics.loongInkOffering && koi && recipient.loong && alreadyDyed;
     if (alreadyDyed && !winterOffering) {
       return { blockReason: koi
         ? 'The Koi is already gold. Save the remaining ink for the Pearl.'
@@ -49,12 +49,12 @@ const PiecePhysics = (() => {
     return { moved: true };
   }
 
-  function ejectDragon({ cell, targetCell, next, r, c, nr, nc, nextSelected, events, context, dirVec }) {
+  function ejectLoong({ cell, targetCell, next, r, c, nr, nc, nextSelected, events, context, dirVec }) {
     if (!context.mechanics.isGateApproach?.(r, c, nr, nc, dirVec.key)) {
-      return { blockReason: 'The Dragon Gate only yields to a grown Koi pushing UP from directly below.' };
+      return { blockReason: 'The Loong Gate only yields to a grown Koi pushing UP from directly below.' };
     }
     if ((cell.entity.size || 1) < 2) {
-      return { blockReason: 'Too small to enter the Dragon Gate. Eat one FISH first.' };
+      return { blockReason: 'Too small to enter the Loong Gate. Eat one FISH first.' };
     }
     if (!cell.entity.gold || !next.some(row => row.some(tile => tile.entity?.type === 'pearl' && tile.entity.gold))) {
       return { blockReason: 'Dye the Koi and the Pearl with one drop of Gold Ink each before entering the Gate.' };
@@ -65,24 +65,24 @@ const PiecePhysics = (() => {
     const pearlCell = next[pearlR]?.[pearlC];
     const landingBlocked = tile => !tile || tile.terrain === 'void' || tile.dome || tile.entity;
     if (landingBlocked(snakeCell) || landingBlocked(pearlCell)) {
-      return { blockReason: 'The current cannot return the fallen dragon: clear the two bottom landing cells first.' };
+      return { blockReason: 'The current cannot return the fallen loong: clear the two bottom landing cells first.' };
     }
     targetCell.entity = cell.entity;
     cell.entity = null;
     snakeCell.entity = { type: 'snake', hat: true };
-    pearlCell.entity = { type: 'dragonPearl' };
+    pearlCell.entity = { type: 'loongPearl' };
 
     nextSelected.delete(keyOf(r, c));
     nextSelected.add(keyOf(nr, nc));
-    events.push({ type: 'DRAGON_EJECTED', gateR: nr, gateC: nc, snakeR, snakeC, pearlR, pearlC });
+    events.push({ type: 'LOONG_EJECTED', gateR: nr, gateC: nc, snakeR, snakeC, pearlR, pearlC });
     return { moved: true };
   }
 
-  function eatDragonPearl({ cell, targetCell, r, c, nr, nc, nextSelected, events, context }) {
-    if (!context.mechanics.allowDragonPearl) {
-      return { blockReason: 'Leave the Dragon Pearl in place. Its time comes in Winter.' };
+  function eatLoongPearl({ cell, targetCell, r, c, nr, nc, nextSelected, events, context }) {
+    if (!context.mechanics.allowLoongPearl) {
+      return { blockReason: 'Leave the Loong Pearl in place. Its time comes in Winter.' };
     }
-    cell.entity.dragon = true;
+    cell.entity.loong = true;
     cell.entity.gold = 2;
     const grown = cell.entity;
     targetCell.entity = grown;
@@ -90,7 +90,7 @@ const PiecePhysics = (() => {
 
     nextSelected.delete(keyOf(r, c));
     nextSelected.add(keyOf(nr, nc));
-    events.push({ type: 'ATE_DRAGON_PEARL', r: nr, c: nc });
+    events.push({ type: 'ATE_LOONG_PEARL', r: nr, c: nc });
     return { moved: true };
   }
 
@@ -140,8 +140,8 @@ const PiecePhysics = (() => {
     'pearl:paint': dye,
     'paint:koi': dye,
     'paint:pearl': dye,
-    'koi:gateDragon': ejectDragon,
-    'koi:dragonPearl': eatDragonPearl,
+    'koi:gateLoong': ejectLoong,
+    'koi:loongPearl': eatLoongPearl,
     'koi:boulder': push,
     'koi:sundial': push
   };

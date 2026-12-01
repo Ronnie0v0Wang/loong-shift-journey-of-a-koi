@@ -229,7 +229,7 @@ const GridMathModule = (() => {
         for (let c = 0; c < cols - 1; c++) {
           if (scope.has(keyOf(r, c)) && scope.has(keyOf(r, c + 1)) &&
               next[r][c].entity?.type === 'pearlL' && next[r][c + 1].entity?.type === 'pearlR') {
-            next[r][c].entity = { type: 'dragonPearl' };
+            next[r][c].entity = { type: 'loongPearl' };
             next[r][c + 1].entity = null;
             events.push({ type: 'FUSE_PEARL', r, c });
           }
@@ -275,8 +275,8 @@ const GridMathModule = (() => {
           // target tier must remain valid, so extra fish can never soft-lock a stage.
           if ((a.entity.size || 1) < (b.entity.size || 1)) return false;
           if ((a.entity.gold || 0) < (b.entity.gold || 0)) return false;
-          if (b.entity.dragon && !a.entity.dragon) return false;
-          // Koi facing is animated presentation; position, growth, gold and dragon form are the win conditions.
+          if (b.entity.loong && !a.entity.loong) return false;
+          // Koi facing is animated presentation; position, growth, gold and loong form are the win conditions.
         }
         if (b.entity.type === 'pearl' && !!a.entity.gold !== !!b.entity.gold) return false;
         if (b.entity.type === 'sundial' && a.entity.facing !== b.entity.facing) return false;

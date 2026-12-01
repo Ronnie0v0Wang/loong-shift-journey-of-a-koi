@@ -21,14 +21,14 @@ const StageMechanics = (() => {
   function winterVortex({ landing, socket }) {
     const canMoveSundial = board => board.flat().some(tile => tile.entity?.type === 'sundial' && !tile.dome);
     return {
-      allowDragonPearl: true,
-      dragonInkOffering: true,
+      allowLoongPearl: true,
+      loongInkOffering: true,
       canMoveSundial,
       vortexLanding: landing,
       vortexSocket: socket,
       vortexReady(board) {
         const [r, c] = landing;
-        return !!board[r]?.[c]?.entity?.dragon && canMoveSundial(board) &&
+        return !!board[r]?.[c]?.entity?.loong && canMoveSundial(board) &&
           !board.flat().some(tile => ['jar', 'paint'].includes(tile.entity?.type));
       }
     };
@@ -53,12 +53,12 @@ const StageMechanics = (() => {
       }
       const { r, c } = selectedGate;
       if (c <= 0 || c >= cols - 1) return { board: next, moved: false, nextSelected: selectedKeys, events, blockReason: 'The Gate needs one cell of room on both sides.' };
-      const dragon = next.flat().find(tile => tile.entity?.type === 'koi' && tile.entity.dragon)?.entity;
+      const loong = next.flat().find(tile => tile.entity?.type === 'koi' && tile.entity.loong)?.entity;
       const snake = next.flat().find(tile => tile.entity?.type === 'snake')?.entity;
-      const newcomer = next.flat().find(tile => tile.entity?.type === 'koi' && !tile.entity.dragon)?.entity;
-      if (!dragon || !snake || !newcomer) return { board: next, moved: false, nextSelected: selectedKeys, events, blockReason: 'The Gate needs the Dragon, the Snake, and the new Koi.' };
-      for (const row of next) for (const tile of row) if (tile.entity === dragon || tile.entity === snake || tile.entity === newcomer || tile.entity?.type === 'gate') tile.entity = null;
-      next[r][c - 1].entity = dragon;
+      const newcomer = next.flat().find(tile => tile.entity?.type === 'koi' && !tile.entity.loong)?.entity;
+      if (!loong || !snake || !newcomer) return { board: next, moved: false, nextSelected: selectedKeys, events, blockReason: 'The Gate needs the Loong, the Snake, and the new Koi.' };
+      for (const row of next) for (const tile of row) if (tile.entity === loong || tile.entity === snake || tile.entity === newcomer || tile.entity?.type === 'gate') tile.entity = null;
+      next[r][c - 1].entity = loong;
       next[r][c].entity = snake;
       next[r][c + 1].entity = newcomer;
       for (let cc = c - 1; cc <= c + 1; cc++) next[r][cc].terrain = 'gate';

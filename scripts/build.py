@@ -59,29 +59,32 @@ if __name__ == "__main__":
     prototypes = parser.add_mutually_exclusive_group()
     prototypes.add_argument("--lower-gate", action="store_true", help="Build the 3D Lower Gate prototype.")
     prototypes.add_argument("--beyond-stone", action="store_true", help="Build the recovered Beyond the Stone prototype.")
+    prototypes.add_argument("--legacy-seasons", action="store_true", help="Build the archived seasonal version.")
     prototypes.add_argument("--middle-gate", action="store_true", help="Build the voxel demo starting at the Middle Gate.")
     parser.add_argument("--release", action="store_true", help="Disable developer mode in the output.")
     parser.add_argument("--check", action="store_true", help="Fail if the output differs from the current sources.")
     args = parser.parse_args()
-    name = "lower-gate" if args.lower_gate else "beyond-stone" if args.beyond_stone or args.middle_gate else None
-    if name and args.release:
-        parser.error("--release applies to the five-chapter game.")
-    default_output = PROJECT_ROOT / "prototypes" / f"{name}.html" if name else OUTPUT
-    if args.middle_gate:
-        default_output = PROJECT_ROOT / "prototypes" / "middle-gate.html"
-    args.output = args.output or default_output
-    if name:
-        if args.lower_gate:
-            html = build_prototype(name, ("lower-gate/level.js", "lower-gate/engine.js", "lower-gate/view.js"))
-        else:
-            html = build_prototype(name, (
-                "levels/voxel/lower-gate.js", "levels/voxel/middle-gate.js", "levels/voxel/registry.js", "engine/voxel-pond.js",
-                "beyond-stone/audio.js", "ui/voxel/replay.js", "ui/voxel/renderer.js", "beyond-stone/app.js",
-            ), "ui/voxel/game.css")
-            if args.middle_gate:
-                html = html.replace('<body data-stage="lower">', '<body data-stage="middle">', 1)
-    else:
+    if args.legacy_seasons:
+        default_output = PROJECT_ROOT / "prototypes" / "legacy-seasons.html"
         html = build(args.release)
+    elif args.lower_gate:
+        default_output = PROJECT_ROOT / "prototypes" / "lower-gate.html"
+        html = build_prototype("lower-gate", ("lower-gate/level.js", "lower-gate/engine.js", "lower-gate/view.js"))
+    else:
+        default_output = OUTPUT
+        if args.beyond_stone:
+            default_output = PROJECT_ROOT / "prototypes" / "beyond-stone.html"
+        elif args.middle_gate:
+            default_output = PROJECT_ROOT / "prototypes" / "middle-gate.html"
+        html = build_prototype("beyond-stone", (
+            "levels/voxel/lower-gate.js", "levels/voxel/middle-gate.js", "levels/voxel/registry.js", "engine/voxel-pond.js",
+            "beyond-stone/audio.js", "ui/voxel/replay.js", "ui/voxel/renderer.js", "beyond-stone/app.js",
+        ), "ui/voxel/game.css")
+        if args.middle_gate:
+            html = html.replace('<body data-stage="lower">', '<body data-stage="middle">', 1)
+        if args.release:
+            html = html.replace('<button id="replay-toggle"', '<button hidden id="replay-toggle"', 1)
+    args.output = args.output or default_output
     if args.check:
         if not args.output.exists() or args.output.read_text(encoding="utf-8") != html:
             parser.exit(1, f"{args.output} is out of date. Build it before testing.\n")

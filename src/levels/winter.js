@@ -3,10 +3,10 @@ const winterStage = {
   initialBpmIndex: 1,
   mechanics: StageMechanics.winterVortex({ landing: [0, 1], socket: [1, 1] }),
   isComplete: ({ winterSecretUnlocked }) => winterSecretUnlocked,
-  view: { targetTitle: 'DRAGON LANDING' },
+  view: { targetTitle: 'LOONG LANDING' },
   hint: {
-    clue: 'The Dragon Landing shows where the golden figure stood.',
-    nudge: 'Free the Sundial, spend the Winter Ink, and bring the Golden Dragon to the marked landing.',
+    clue: 'The Loong Landing shows where the golden figure stood.',
+    nudge: 'Free the Sundial, spend the Winter Ink, and bring the Golden Loong to the marked landing.',
     phases: {
       move: {
         clue: 'The ring has room for one familiar shape.',
@@ -24,14 +24,14 @@ const winterStage = {
   },
   season: 3,
   title: '04 · Winter',
-  story: 'The snake’s Dragon Pearl lies beside you. A jar holds one drop of ink, and a sealed sundial watches over the water.',
+  story: 'The snake’s Loong Pearl lies beside you. A jar holds one drop of ink, and a sealed sundial watches over the water.',
   stageGoldReward: 2,
   defaultDomain: 'board',
   defaultSelected: ['2,0'],
   hintSteps: [
     '1. Select the last letter T and press LEFT to spell S H I T F. Load HIT into the pouch. Select (1,2) and Cast to break the adjacent Sundial seal and Ink Jar.',
-    '2. Select the Gold Ink Pool at (2,2) and press RIGHT to wrap and dye the Koi. Select the Koi at (2,0), press RIGHT to eat the Dragon Pearl, then UP twice through the center to reach (0,1). If you take a route through rapids, first raise ♪ to 132 BPM.',
-    '3. With the Dragon at (0,1), ink spent and Sundial unsealed, the fixed ring opens at (1,1). Move the Sundial into it. If it is still at (0,2), move ↓ then ←.',
+    '2. Select the Gold Ink Pool at (2,2) and press RIGHT to wrap and dye the Koi. Select the Koi at (2,0), press RIGHT to eat the Loong Pearl, then UP twice through the center to reach (0,1). If you take a route through rapids, first raise ♪ to 132 BPM.',
+    '3. With the Loong at (0,1), ink spent and Sundial unsealed, the fixed ring opens at (1,1). Move the Sundial into it. If it is still at (0,2), move ↓ then ←.',
     '4. While the Sundial is docked, press ↓ to line up the needle with the ring’s bottom mark. Tap 1000Y when it opens.'
   ],
   board: {
@@ -41,14 +41,14 @@ const winterStage = {
       [1, 0, {"terrain": "rapid"}],
       [1, 2, {"terrain": "rapid"}],
       [2, 0, {"entity": {"type": "koi", "size": 2, "gold": 1, "dir": "R"}}],
-      [2, 1, {"entity": {"type": "dragonPearl"}}],
+      [2, 1, {"entity": {"type": "loongPearl"}}],
       [2, 2, {"entity": {"type": "jar", "drops": 1}}]
     ]
   },
   target: {
     rows: 3, cols: 3,
     tiles: [
-      [0, 1, {"entity": {"type": "koi", "size": 2, "gold": 2, "dir": "U", "dragon": true}}],
+      [0, 1, {"entity": {"type": "koi", "size": 2, "gold": 2, "dir": "U", "loong": true}}],
       [1, 0, {"terrain": "rapid"}],
       [1, 2, {"terrain": "rapid"}]
     ]

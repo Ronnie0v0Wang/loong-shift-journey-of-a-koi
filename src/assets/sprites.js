@@ -1,17 +1,17 @@
 // A sprite receives a piece and presentation context and returns SVG markup.
 const SpriteCatalog = (() => {
-  function getKoiSVG(sizeLv = 1, goldLv = 0, facing = 'R', isDragon = false) {
+  function getKoiSVG(sizeLv = 1, goldLv = 0, facing = 'R', isLoong = false) {
     // Body scale changes are intentionally obvious at a glance.
     // Lv.1 -> Lv.2 is a large visible jump because Spring only needs one fish.
     const sizeScales = [0.68, 0.88, 1.04, 1.16];
     const scale = sizeScales[Math.max(0, Math.min(4, sizeLv) - 1)];
     const flip = facing === 'L' ? 'scale(-1, 1)' : '';
     const rot = facing === 'D' ? 'rotate(90)' : facing === 'U' ? 'rotate(-90)' : '';
-    const bodyMain = isDragon || goldLv >= 2 ? '#facc15' : goldLv === 1 ? '#fb923c' : '#ef4444';
-    const bodyShade = isDragon || goldLv >= 2 ? '#ca8a04' : goldLv === 1 ? '#ea580c' : '#b91c1c';
-    const belly = isDragon || goldLv >= 1 ? '#fef9c3' : '#fecaca';
+    const bodyMain = isLoong || goldLv >= 2 ? '#facc15' : goldLv === 1 ? '#fb923c' : '#ef4444';
+    const bodyShade = isLoong || goldLv >= 2 ? '#ca8a04' : goldLv === 1 ? '#ea580c' : '#b91c1c';
+    const belly = isLoong || goldLv >= 1 ? '#fef9c3' : '#fecaca';
 
-    if (isDragon) {
+    if (isLoong) {
       return `
         <svg viewBox="0 0 24 24" class="w-full h-full p-0.5 overflow-visible" shape-rendering="crispEdges">
           <g transform="translate(12,12) scale(${scale}) ${flip} ${rot} translate(-12,-12)">
@@ -61,7 +61,7 @@ const SpriteCatalog = (() => {
 
   const sprites = {
     koi(entity, opts) {
-      return getKoiSVG(entity.size || 1, entity.gold || 0, entity.dir || 'R', !!entity.dragon);
+      return getKoiSVG(entity.size || 1, entity.gold || 0, entity.dir || 'R', !!entity.loong);
     },
     boulder(entity, opts) {
       return `
@@ -139,13 +139,13 @@ const SpriteCatalog = (() => {
           <rect x="5" y="7" width="10" height="10" fill="#475569"/>
         </svg>`;
     },
-    gateDragon(entity, opts) {
+    gateLoong(entity, opts) {
       return `<div class="relative w-full h-full">${getKoiSVG(entity.size || 3, entity.gold || 2, entity.dir || 'D', true)}<span class="absolute bottom-0 right-0 text-[8px]">💤</span></div>`;
     },
     snake(entity, opts) {
       return `<svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges"><path d="M4 17h5v-3h4v-3h5V8h3v5h-4v3h-5v3H6z" fill="#16a34a"/><rect x="15" y="4" width="6" height="4" fill="#dc2626"/><rect x="17" y="3" width="3" height="1" fill="#facc15"/><rect x="19" y="9" width="2" height="2" fill="#fff"/><rect x="20" y="10" width="1" height="1" fill="#0f172a"/></svg>`;
     },
-    dragonPearl(entity, opts) {
+    loongPearl(entity, opts) {
       return `<svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges"><rect x="7" y="4" width="10" height="16" fill="#facc15"/><rect x="4" y="7" width="16" height="10" fill="#fde047"/><rect x="8" y="7" width="4" height="4" fill="#fff7ae"/><rect x="17" y="3" width="2" height="2" fill="#fff"/></svg>`;
     },
     gate(entity, opts) {

@@ -9,7 +9,7 @@ const springStage = {
   },
   season: 0,
   title: '01 · Spring',
-  story: 'A dragon sleeps beyond the waterfall. The current sweeps the koi back, but a boulder could shelter a landing. The little koi needs FISH to grow.',
+  story: 'A loong sleeps beyond the waterfall. The current sweeps the koi back, but a boulder could shelter a landing. The little koi needs FISH to grow.',
   stageGoldReward: 0,
   defaultDomain: 'word',
   defaultSelected: ['0', '1', '2', '3'],
