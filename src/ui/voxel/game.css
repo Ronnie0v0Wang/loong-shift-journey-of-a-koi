@@ -22,7 +22,6 @@ button:hover,button:focus-visible{border-color:#5ce1e6;background:rgba(92,225,23
   .bc{bottom:8px}
 }
 
-
 body{background:radial-gradient(ellipse at 50% 46%,#162842 0,#0e172b 50%,#080d19 100%)}
 .hud{background:rgba(10,16,30,.90);border-color:#314261}
 .tl{max-width:min(360px,calc(100vw - 16px))}
@@ -51,19 +50,7 @@ body.flat #letters button[aria-pressed=true],body.flat #letters button.traced{co
 @media (max-width:640px) {
   #cancel-placement { min-height:40px; }
 }
-
-#replay{margin-top:8px;padding-top:8px;border-top:1px solid #314261}
-#replay-result{font-variant-numeric:tabular-nums}
-#replay-steps{position:relative;max-height:min(20dvh,155px);overflow:auto;padding-left:28px;margin-top:6px;color:#cbd7ec;font-size:12px}
-#replay-steps button{text-align:left;width:100%;margin-bottom:3px}
-#replay-steps button[aria-current=step]{border-color:#ffcf5c;color:#fff4d2}
-#replay-steps button[data-result=Failed]{border-color:#ff8f86;color:#ffd2cd}
-#replay button:disabled{opacity:.45;cursor:default}
-body.replaying .bc{visibility:hidden}
-
 #letters button{touch-action:none}
-
-/* Distant banks frame the illuminated playing field. */
 .gorge{position:fixed;inset:0;pointer-events:none;background:
   radial-gradient(circle at 79% 18%,#f6dfb880 0 1.65vmin,#b4caca19 1.8vmin,transparent 9vmin),
   radial-gradient(ellipse at 74% 40%,#41677648,transparent 54%)}
@@ -73,5 +60,8 @@ canvas{position:relative}
 body.crossed .bc{border-color:#ad915b;color:#ffe8b0}
 body.crossed .bc .tip{color:inherit;font-size:15px;letter-spacing:.08em}
 #sound[aria-pressed=true]{color:#a7e7d8}
-
+#river{position:fixed;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(100deg,#fff0 0 38px,#8fe3f033 38px 40px,#fff0 40px 90px),linear-gradient(#0f3b57,#0a2a44);background-size:200px 100%,100% 100%;animation:flow 6s linear infinite}
+@keyframes flow{to{background-position:200px 0,0 0}}
+#strike{border-color:#ffcf5c;background:linear-gradient(135deg,#ffcf5c,#e59824);color:#161003;padding:8px 15px;font-size:12px}
 #turn-tier{color:#c3fff4;background:#164e48;border-color:#76dcca}
+@media (prefers-reduced-motion: reduce){#river{animation:none}}

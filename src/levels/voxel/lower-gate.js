@@ -1,8 +1,25 @@
 const lowerGateStage = {
   key:'lower',
   title:'Lower Gate',
-  opening:'At the first of three gates, the current throws the young koi back. It needs FISH for the leap.',
-  victory:'You crossed the Lower Gate! The first waterfall falls quiet behind you. Two gates lie upstream.',
+  opening:'The reed roots lie bare. Our ancestor leaped the stone and became the sky. The little koi needs FISH to climb the falls.',
+  victory:'You crossed the Lower Gate! A reed leaf spins in the pool above.',
+  story:{
+    returning:'The falls roar just as before. This time, look beneath the pond.',
+    drop:'A gold minnow splashes into the pool. Swim over to it.',
+    growth:'A golden scale drifts down—a blessing from above.',
+    underside:'A tail lies beneath the stone.'
+  },
+  art:{
+    grownKoi:1,
+    props:[
+      {type:'torrent',x:3,y:2,z:4,sizeMul:.82},
+      {type:'stone',x:3,y:0,z:0,sizeMul:.67},
+      {type:'reeds',x:0,y:.36,z:0,sizeMul:.78},
+      {type:'reeds',x:0,y:.36,z:3,sizeMul:.62}
+    ],
+    underside:{type:'loongTail',x:2,y:-1.04,z:2,sizeMul:.94,depthBias:.3},
+    growthProp:{type:'scale',variant:'gold',sizeMul:.58,depthBias:.7}
+  },
   size: 5,
   start: { x:1, y:0, z:0 },
   launch: { x:2, y:2, z:4 },
@@ -20,23 +37,5 @@ const lowerGateStage = {
   ],
   letters: [
     [0,3,1,'S'], [1,3,0,'H'], [2,3,2,'I'], [3,3,3,'F'], [4,3,4,'T']
-  ],
-  solution:[
-    ['Open the SHIFT shutter','shutter',true, state=>state.mode==='2D' && state.word==='SHIFT'],
-    ['Turn the view clockwise','camera',1, state=>state.word==='TFISH'],
-    ...[...'FISH'].map((letter,index)=>[
-      `Select ${letter}`,'letter',letter,
-      state=>index===3 ? state.placing : state.selection==='FISH'.slice(0,index+1)
-    ]),
-    ['Drop the minnow at (2, 1, 2)','drop',[2,2],state=>state.fish.length===1 && state.fish[0]==='2, 1, 2'],
-    ['Swim forward one tile','swim',[0,1],state=>state.koi==='1, 0, 1'],
-    ['Swim forward one tile','swim',[0,1],state=>state.koi==='1, 0, 2'],
-    ['Swim up and eat the minnow','swim',[1,0],state=>state.koi==='2, 1, 2' && state.eaten===1],
-    ['Close the SHIFT shutter','shutter',false,state=>state.mode==='3D' && !state.connected],
-    ['Turn the middle tier clockwise','tier',1,state=>state.connected],
-    ['Open the SHIFT shutter','shutter',true,state=>state.mode==='2D'],
-    ['Swim onto the connected water tile','swim',[0,1],state=>state.koi==='2, 1, 3'],
-    ['Swim up to the takeoff tile','swim',[0,1],state=>state.atLaunch],
-    ['Swim toward the Lower Gate','swim',[1,0],state=>state.won]
   ]
 };

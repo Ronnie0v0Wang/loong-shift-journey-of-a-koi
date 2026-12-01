@@ -29,7 +29,6 @@ button:hover,button:focus-visible{border-color:#5ce1e6;background:rgba(92,225,23
   .bc{bottom:8px}
 }
 
-
 body{background:radial-gradient(ellipse at 50% 46%,#162842 0,#0e172b 50%,#080d19 100%)}
 .hud{background:rgba(10,16,30,.90);border-color:#314261}
 .tl{max-width:min(360px,calc(100vw - 16px))}
@@ -58,19 +57,7 @@ body.flat #letters button[aria-pressed=true],body.flat #letters button.traced{co
 @media (max-width:640px) {
   #cancel-placement { min-height:40px; }
 }
-
-#replay{margin-top:8px;padding-top:8px;border-top:1px solid #314261}
-#replay-result{font-variant-numeric:tabular-nums}
-#replay-steps{position:relative;max-height:min(20dvh,155px);overflow:auto;padding-left:28px;margin-top:6px;color:#cbd7ec;font-size:12px}
-#replay-steps button{text-align:left;width:100%;margin-bottom:3px}
-#replay-steps button[aria-current=step]{border-color:#ffcf5c;color:#fff4d2}
-#replay-steps button[data-result=Failed]{border-color:#ff8f86;color:#ffd2cd}
-#replay button:disabled{opacity:.45;cursor:default}
-body.replaying .bc{visibility:hidden}
-
 #letters button{touch-action:none}
-
-/* Distant banks frame the illuminated playing field. */
 .gorge{position:fixed;inset:0;pointer-events:none;background:
   radial-gradient(circle at 79% 18%,#f6dfb880 0 1.65vmin,#b4caca19 1.8vmin,transparent 9vmin),
   radial-gradient(ellipse at 74% 40%,#41677648,transparent 54%)}
@@ -80,35 +67,34 @@ canvas{position:relative}
 body.crossed .bc{border-color:#ad915b;color:#ffe8b0}
 body.crossed .bc .tip{color:inherit;font-size:15px;letter-spacing:.08em}
 #sound[aria-pressed=true]{color:#a7e7d8}
-
+#river{position:fixed;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(100deg,#fff0 0 38px,#8fe3f033 38px 40px,#fff0 40px 90px),linear-gradient(#0f3b57,#0a2a44);background-size:200px 100%,100% 100%;animation:flow 6s linear infinite}
+@keyframes flow{to{background-position:200px 0,0 0}}
+#strike{border-color:#ffcf5c;background:linear-gradient(135deg,#ffcf5c,#e59824);color:#161003;padding:8px 15px;font-size:12px}
 #turn-tier{color:#c3fff4;background:#164e48;border-color:#76dcca}
+@media (prefers-reduced-motion: reduce){#river{animation:none}}
 </style>
 </head>
 <body data-stage="lower">
 <div class="gorge" aria-hidden="true"></div>
+<div id="river" aria-hidden="true"></div>
 <canvas id="scene" aria-label="Voxel pond"></canvas>
 <div id="letters" aria-label="Letter cubes"></div>
 <section class="hud tl" aria-label="Level status">
   <h1 id="chapter-title"></h1>
-  <div class="row"><span id="size" class="tag">Young Koi</span><div><button id="sound" type="button" aria-label="Game sound"></button> <button id="replay-toggle" type="button" aria-expanded="false" aria-controls="replay">Developer replay</button> <button id="reset" type="button">Reset</button></div></div>
+  <div class="row"><span id="size" class="tag">Young Koi</span><div><button id="sound" type="button" aria-label="Game sound"></button> <button id="reset" type="button">Reset</button></div></div>
   <p id="message" role="status"></p>
-  <section id="replay" aria-label="Developer replay" hidden>
-    <div class="row replay-controls">
-      <button id="replay-previous" type="button">Previous</button>
-      <button id="replay-next" type="button">Next</button>
-      <button id="replay-play" type="button">Play</button>
-    </div>
-    <p id="replay-result" role="status"></p>
-    <ol id="replay-steps" start="0" aria-label="Solution steps"></ol>
-  </section>
 </section>
 <section class="hud bc" aria-label="Shutter and movement controls">
+  <button id="time-gate" type="button" class="sh" hidden>Enter the Time Gate</button>
   <button id="next-stage" type="button" hidden></button>
+  <button id="strike" type="button" class="sh" hidden>PRESS [SHIFT] TO STRIKE</button>
   <button id="shutter" class="sh" type="button" aria-pressed="false">HOLD [SHIFT] FOR 2D SHUTTER</button>
   <div id="camera" class="row" aria-label="Turn the view">
     <button id="turn-left" type="button" aria-label="Turn view counterclockwise">↺</button>
     <button id="turn-right" type="button" aria-label="Turn view clockwise">↻</button>
   </div>
+  <span id="word-goal" class="tag" hidden>Spell F-I-T</span>
+  <button id="underside" type="button" aria-pressed="false" hidden>Look beneath</button>
   <button id="turn-tier" type="button" aria-label="Turn teal water tier clockwise">↻ Teal tier</button>
   <p id="tip" class="tip"></p>
   <button id="cancel-placement" type="button" hidden>Cancel placement</button>
@@ -292,12 +278,543 @@ const SpriteCatalog = (() => {
   return { render, has: type => Object.hasOwn(sprites, type) };
 })();
 
+// assets/voxel-characters.js
+const VoxelSpriteLibrary = (() => {
+  const UNIT = 4; // 离屏像素放大倍率，保证点阵锐利清晰
+  const TILE_PX = 24 * UNIT; // 1 格 = 96x96 离屏像素
+
+  // 原版 4 种鲤鱼绘制（1 格 = 24x24 逻辑单位）
+  function renderKoiOffscreen(kind, phase) {
+    const c = document.createElement('canvas');
+    c.width = TILE_PX;
+    c.height = TILE_PX;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const main = ['#ef4444', '#fb923c', '#facc15', '#ef4444'][kind ?? 0];
+    const shade = kind ? '#ca8a04' : '#b91c1c';
+    const belly = kind ? '#fef9c3' : '#fecaca';
+    const x = 11 * UNIT;
+    const y = 10 * UNIT;
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x + (a - 11) * UNIT, y + (b - 10) * UNIT, w * UNIT, h * UNIT);
+    };
+
+    rect(11, 2, 4, 4, '#dc2626'); rect(13, 1, 2, 1, '#facc15');
+    rect(2, 8, 5, 8, shade); rect(1, 7, 2, 3, belly); rect(1, 14, 2, 3, belly);
+    rect(6, 6, 13, 12, main); rect(8, 14, 10, 4, belly); rect(10, 5, 5, 2, shade);
+    if (kind === 3) { rect(6, 6, 6, 8, '#facc15'); rect(7, 7, 3, 2, '#fde68a'); }
+    rect(13, 8, 3, 3, '#fff'); rect(15, 9, 1, 1, '#0f172a');
+    rect(17, 8, 3, 3, '#fff'); rect(17, 9, 1, 1, '#0f172a');
+    rect(19, 13, kind >= 2 ? 5 : 3, 1, '#f59e0b'); rect(19, 15, kind >= 2 ? 4 : 2, 1, '#f59e0b');
+
+    // 额心朱砂月牙斑
+    ctx.globalAlpha = Math.max(0.6, phase);
+    for (const [a, b] of [[-1, -1], [-1, 0], [0, 1], [1, 1], [2, 0]]) {
+      rect(15 + a * 0.65, 6.6 + b * 0.65, 0.68, 0.68, '#a61532');
+    }
+    ctx.globalAlpha = 1;
+    return c;
+  }
+
+  // 原版 5 格龙/蛇绘制（5 格 = 120x24 逻辑单位）
+  // state: 0 断角残爪半龙半蛇 | 1 无肢白蛇 | 2 L3抽髓笼白蛇 | 3 真结局玉色白蛇 | 4 假结局僵硬金龙
+  function renderLoongOffscreen(state, phase) {
+    const c = document.createElement('canvas');
+    c.width = 5 * TILE_PX;
+    c.height = TILE_PX;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const bob = Math.round(Math.sin(phase * Math.PI * 2) * 0.6);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, (b + bob) * UNIT, w * UNIT, h * UNIT);
+    };
+    const rectStatic = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
+    };
+
+    if (state === 2) {
+      for (let gx = 4; gx <= 116; gx += 12) {
+        rectStatic(gx, 1, 2, 22, '#5c4328');
+        rectStatic(gx + 1, 1, 1, 22, '#8c663e');
+      }
+      rectStatic(2, 1, 116, 2, '#785734');
+      rectStatic(2, 21, 116, 2, '#785734');
+    }
+
+    const palettes = [
+      { head: '#ef4444', body: '#fb923c', tail: '#fde68a', belly: '#fef9c3', shade: '#b91c1c', cheek: '#fda4af', horn: '#facc15' },
+      { head: '#ffffff', body: '#f8fafc', tail: '#e2e8f0', belly: '#cbd5e1', shade: '#94a3b8', cheek: '#fecdd3', horn: null },
+      { head: '#f1f5f9', body: '#e2e8f0', tail: '#cbd5e1', belly: '#94a3b8', shade: '#64748b', cheek: '#fda4af', horn: null },
+      { head: '#ecfdf5', body: '#a7f3d0', tail: '#6ee7b7', belly: '#fefce8', shade: '#34d399', cheek: '#fda4af', horn: '#fde047' },
+      { head: '#eab308', body: '#facc15', tail: '#ca8a04', belly: '#fef08a', shade: '#854d0e', cheek: null,      horn: '#fef08a' }
+    ];
+    const p = palettes[state ?? 0];
+
+    // 5格波浪躯干
+    rect(112, 11, 5, 3, p.tail);
+    rect(105, 10, 8, 5, p.tail);
+    rect(96, 9, 10, 7, p.tail);
+    rect(98, 14, 7, 2, p.belly);
+
+    rect(84, 11, 13, 8, p.body);
+    rect(86, 17, 9, 2, p.belly);
+    rect(73, 12, 12, 8, p.body);
+    rect(75, 18, 9, 2, p.belly);
+
+    rect(60, 9, 14, 9, p.body);
+    rect(62, 16, 10, 2, p.belly);
+    rect(48, 7, 13, 9, p.body);
+    rect(50, 14, 10, 2, p.belly);
+
+    rect(35, 9, 14, 9, p.body);
+    rect(37, 16, 10, 2, p.belly);
+    rect(23, 10, 13, 9, p.head);
+    rect(25, 17, 10, 2, p.belly);
+
+    const finColor = state === 0 || state === 4 ? '#facc15' : p.shade;
+    if (state !== 1 && state !== 2) {
+      for (const fx of [38, 52, 65, 78, 90]) {
+        rect(fx, fx < 60 ? 5 : 8, 3, 2, finColor);
+      }
+    }
+
+    if (state === 0) {
+      rect(29, 18, 4, 3, p.head);
+      rect(27, 20, 2, 2, '#fef08a');
+      rect(30, 20, 2, 2, '#fef08a');
+    } else if (state === 4) {
+      rect(29, 18, 4, 4, '#ca8a04'); rect(27, 21, 5, 2, '#fef08a');
+      rect(76, 19, 4, 4, '#ca8a04'); rect(74, 22, 5, 2, '#fef08a');
+    }
+
+    // Q版大头
+    rect(5, 6, 19, 13, p.head);
+    rect(3, 9, 4, 8, p.head);
+    rect(6, 17, 16, 2, p.belly);
+
+    if (state === 4) {
+      rect(9, 10, 3, 3, '#fef08a');
+      rect(15, 10, 3, 3, '#fef08a');
+    } else {
+      rect(8, 9, 3, 4, '#ffffff');
+      rect(8, 10, 2, 2, '#0f172a');
+      rect(8, 9, 1, 1, '#ffffff');
+      rect(14, 9, 3, 4, '#ffffff');
+      rect(14, 10, 2, 2, '#0f172a');
+      rect(14, 9, 1, 1, '#ffffff');
+      if (p.cheek) {
+        rect(6, 14, 2, 2, p.cheek);
+        rect(17, 14, 2, 2, p.cheek);
+      }
+    }
+
+    if (state === 0 || state === 3 || state === 4) {
+      const whisker = state === 3 ? '#fef08a' : '#f59e0b';
+      rect(1, 13, 3, 1, whisker);
+      rect(0, 14, 2, 2, whisker);
+    }
+
+    if (state === 0) {
+      rect(16, 2, 2, 4, p.horn);
+      rect(17, 1, 2, 1, '#fef08a');
+      rect(20, 4, 2, 2, p.horn);
+      rect(20, 3, 2, 1, '#991b1b');
+    } else if (state === 3) {
+      rect(16, 3, 2, 3, p.horn);
+      rect(20, 3, 2, 3, p.horn);
+    } else if (state === 4) {
+      rect(16, 1, 2, 5, p.horn);
+      rect(20, 1, 2, 5, p.horn);
+    }
+
+    // 额心朱砂月牙斑（与小鲤鱼同频闪烁）
+    if (state !== 4) {
+      ctx.globalAlpha = Math.max(0.6, phase);
+      for (const [ca, cb] of [[-1, -1], [-1, 0], [0, 1], [1, 1], [2, 0]]) {
+        rect(11.5 + ca * 0.85, 7.2 + cb * 0.85, 0.9, 0.9, '#be123c');
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    if (state === 2) {
+      for (let gx = 10; gx <= 110; gx += 20) {
+        rectStatic(gx, 1, 2, 22, '#92400e');
+      }
+      ctx.globalAlpha = 0.55 + 0.25 * Math.sin(phase * Math.PI * 4);
+      rectStatic(10, 0, 4, 7, '#facc15');
+      rectStatic(11, 0, 2, 7, '#fef9c3');
+      ctx.globalAlpha = 1;
+    }
+
+    return c;
+  }
+
+  // 将整张像素画布整体投射进 3D 格子位置 (x, y, z)，占 tiles 个格宽
+  function emitSpriteIn3D(offscreen, x, y, z, tiles, ctx3d, opts = {}) {
+    const { ctx, project, scale, isFlat, reducedMotion } = ctx3d;
+    const pt = project(x, y, z);
+    const w = tiles * scale * pt.zoom * (opts.sizeMul ?? 1);
+    const h = 1 * scale * pt.zoom * (opts.sizeMul ?? 1);
+    const lift = opts.lift ?? 0;
+    const alpha = opts.alpha ?? (isFlat ? 0.82 : 1);
+
+    return [{
+      depth: pt.depth + (opts.depthBias ?? 0.35),
+      alpha,
+      paint() {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        if (opts.flipX) {
+          ctx.translate(pt.x, pt.y - lift);
+          ctx.scale(-1, 1);
+          ctx.drawImage(offscreen, -w * 0.5, -h * 0.5, w, h);
+        } else {
+          ctx.drawImage(offscreen, pt.x - w * 0.5, pt.y - h * 0.5 - lift, w, h);
+        }
+        ctx.restore();
+      }
+    }];
+  }
+
+  // 关卡统一调用入口：
+  // spec: { type: 'koi' | 'loong', x, y, z, kind?, state?, flipX?, lift?, sizeMul? }
+  function emit(spec, ctx3d) {
+    const pulsePhase = ctx3d.reducedMotion ? 1 : (0.6 + 0.4 * Math.sin(ctx3d.phase * Math.PI * 2));
+    if (spec.type === 'koi') {
+      const img = renderKoiOffscreen(spec.kind ?? 0, pulsePhase);
+      return emitSpriteIn3D(img, spec.x, spec.y, spec.z, 1, ctx3d, {
+        flipX: spec.flipX,
+        lift: spec.lift ?? 0,
+        sizeMul: spec.sizeMul ?? 1.05,
+        depthBias: spec.depthBias ?? 0.42
+      });
+    }
+    if (spec.type === 'loong') {
+      const img = renderLoongOffscreen(spec.state ?? 0, pulsePhase);
+      return emitSpriteIn3D(img, spec.x, spec.y, spec.z, 5, ctx3d, {
+        flipX: spec.flipX,
+        lift: spec.lift ?? 0,
+        sizeMul: spec.sizeMul ?? 1.0,
+        depthBias: spec.depthBias ?? 0.25
+      });
+    }
+    return [];
+  }
+
+  return { emit, renderKoiOffscreen, renderLoongOffscreen };
+})();
+
+// assets/voxel-props.js
+const VoxelPropLibrary = (() => {
+  const UNIT = 4;
+  const TILE_PX = 24 * UNIT; // 96x96
+
+  function makeOffscreen() {
+    const c = document.createElement('canvas');
+    c.width = TILE_PX;
+    c.height = TILE_PX;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    return { c, ctx };
+  }
+
+  // 1. 荷花 (lotus)：翠绿荷叶 + 粉白花瓣 + 金黄花蕊，带轻微呼吸起伏
+  function renderLotusOffscreen(phase) {
+    const { c, ctx } = makeOffscreen();
+    const bob = Math.round(Math.sin(phase * Math.PI * 2) * 0.5);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, (b + bob) * UNIT, w * UNIT, h * UNIT);
+    };
+    // 荷叶
+    rect(4, 15, 16, 4, '#15803d');
+    rect(6, 14, 12, 6, '#22c55e');
+    rect(8, 15, 8, 3, '#86efac');
+    rect(11, 14, 2, 2, '#14532d');
+    // 花瓣
+    rect(6, 10, 4, 5, '#f472b6');
+    rect(14, 10, 4, 5, '#f472b6');
+    rect(9, 7, 6, 7, '#fbcfe8');
+    rect(10, 6, 4, 3, '#fdf2f8');
+    // 花蕊
+    rect(11, 9, 2, 2, '#facc15');
+    return c;
+  }
+
+  // 2. 龙丹 / 龙珠 (pearl / loongPearl)：鎏金圆珠 + 内部流光 + 闪烁高光
+  function renderPearlOffscreen(phase, kind = 'gold') {
+    const { c, ctx } = makeOffscreen();
+    const floatY = Math.round(Math.sin(phase * Math.PI * 2) * 0.8);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, (b + floatY) * UNIT, w * UNIT, h * UNIT);
+    };
+    const isJade = kind === 'jade';
+    const outer = isJade ? '#0f766e' : '#92400e';
+    const body = isJade ? '#5eead4' : '#facc15';
+    const core = isJade ? '#ccfbf1' : '#fef08a';
+    const spark = '#ffffff';
+
+    rect(8, 5, 8, 14, outer);
+    rect(6, 7, 12, 10, outer);
+    rect(9, 6, 6, 12, body);
+    rect(7, 8, 10, 8, body);
+    rect(9, 8, 4, 4, core);
+    rect(11, 12, 3, 3, core);
+
+    // 同频闪烁星芒
+    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(phase * Math.PI * 4);
+    rect(16, 4, 2, 2, spark);
+    rect(5, 16, 1, 1, spark);
+    ctx.globalAlpha = 1;
+    return c;
+  }
+
+  // 3. 龙鳞 (scale)：单片菱形/扇形鳞片，支持 'gold' | 'crimson' | 'jade' | 'white'
+  function renderScaleOffscreen(phase, variant = 'gold') {
+    const { c, ctx } = makeOffscreen();
+    const tilt = Math.round(Math.sin(phase * Math.PI * 2) * 0.5);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, (b + tilt) * UNIT, w * UNIT, h * UNIT);
+    };
+    const pal = {
+      gold:    { edge: '#92400e', main: '#facc15', hi: '#fef9c3' },
+      crimson: { edge: '#7f1d1d', main: '#ef4444', hi: '#fecaca' },
+      jade:    { edge: '#065f46', main: '#34d399', hi: '#ecfdf5' },
+      white:   { edge: '#64748b', main: '#f8fafc', hi: '#ffffff' }
+    }[variant] || { edge: '#92400e', main: '#facc15', hi: '#fef9c3' };
+
+    rect(8, 4, 8, 16, pal.edge);
+    rect(6, 7, 12, 10, pal.edge);
+    rect(9, 5, 6, 14, pal.main);
+    rect(7, 8, 10, 8, pal.main);
+    rect(9, 7, 4, 4, pal.hi);
+    rect(11, 11, 2, 3, pal.hi);
+    return c;
+  }
+
+  // 4. 龙爪 (claw)：锐利三趾龙爪，支持 'gold' | 'jade' | 'broken'（残缺/断趾状态）
+  function renderClawOffscreen(phase, variant = 'gold') {
+    const { c, ctx } = makeOffscreen();
+    const flex = Math.round(Math.sin(phase * Math.PI * 2) * 0.6);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
+    };
+    const isBroken = variant === 'broken';
+    const palm = variant === 'jade' ? '#6ee7b7' : isBroken ? '#b45309' : '#f59e0b';
+    const nail = variant === 'jade' ? '#fef9c3' : '#fef08a';
+
+    // 掌部与腕部
+    rect(12, 11, 8, 7, palm);
+    rect(10, 9, 7, 7, palm);
+    // 上趾
+    rect(6, 5 + flex, 5, 3, palm);
+    rect(3, 4 + flex, 3, 2, nail);
+    // 中趾
+    rect(5, 10, 6, 3, palm);
+    rect(2, 10, 3, 2, nail);
+    // 下趾（残缺态下缺失或变短）
+    if (!isBroken) {
+      rect(6, 15 - flex, 5, 3, palm);
+      rect(3, 16 - flex, 3, 2, nail);
+    } else {
+      rect(11, 15, 2, 2, '#991b1b');
+    }
+    return c;
+  }
+
+  function renderClawSocketOffscreen() {
+    const { c, ctx } = makeOffscreen();
+    const claw = renderClawOffscreen(0, 'broken');
+    for (const [x,y] of [[-2,0],[2,0],[0,-2],[0,2]]) ctx.drawImage(claw,x,y);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = '#ffd482';
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.drawImage(claw,0,0);
+    return c;
+  }
+
+  // 5. 龙门 (gate)：鎏金双柱横匾天门，支持 'normal' | 'ready'（发光待跃态）
+  function renderGateOffscreen(phase, ready = false) {
+    const { c, ctx } = makeOffscreen();
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
+    };
+    // 门楣与宝顶
+    rect(2, 4, 20, 3, '#7c2d12');
+    rect(3, 5, 18, 2, '#facc15');
+    rect(10, 1, 4, 3, '#fde047');
+    // 左右门柱
+    rect(4, 7, 3, 14, '#b45309');
+    rect(5, 7, 1, 14, '#fbbf24');
+    rect(17, 7, 3, 14, '#b45309');
+    rect(18, 7, 1, 14, '#fbbf24');
+    // 门洞光幕
+    ctx.globalAlpha = ready ? (0.45 + 0.35 * Math.sin(phase * Math.PI * 3)) : 0.25;
+    rect(7, 7, 10, 14, ready ? '#fef08a' : '#fef3c7');
+    ctx.globalAlpha = 1;
+    // 基座
+    rect(3, 20, 18, 2, '#78350f');
+    return c;
+  }
+
+  // 6. 石头 (stone)：厚重圆润青灰岩块 + 高光与暗面阴影
+  function renderStoneOffscreen() {
+    const { c, ctx } = makeOffscreen();
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
+    };
+    rect(5, 7, 14, 12, '#475569');
+    rect(7, 5, 10, 14, '#64748b');
+    rect(4, 10, 16, 7, '#64748b');
+    rect(6, 7, 6, 4, '#94a3b8');
+    rect(7, 8, 3, 2, '#cbd5e1');
+    rect(6, 16, 12, 3, '#334155');
+    return c;
+  }
+
+  // 7. 激流 (torrent)：流动浪花条带 + 白色水沫，随 phase 连续推进
+  function renderTorrentOffscreen(phase) {
+    const { c, ctx } = makeOffscreen();
+    const shift = Math.floor((phase * 8) % 8);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
+    };
+    rect(1, 5, 22, 14, '#0284c7');
+    rect(2, 6, 20, 12, '#38bdf8');
+    for (let x = -8; x <= 24; x += 8) {
+      const wx = x + shift;
+      rect(wx, 8, 5, 2, '#bae6fd');
+      rect(wx + 2, 12, 6, 2, '#e0f2fe');
+      rect(wx + 1, 15, 4, 1, '#ffffff');
+    }
+    return c;
+  }
+
+  function emitSprite(offscreen, spec, ctx3d, defaultDepth = 0.35) {
+    const { ctx, project, scale, isFlat } = ctx3d;
+    const pt = project(spec.x, spec.y, spec.z);
+    const tiles = spec.tiles ?? 1;
+    const mul = spec.sizeMul ?? 1.05;
+    const w = tiles * scale * pt.zoom * mul;
+    const h = 1 * scale * pt.zoom * mul;
+    const lift = spec.lift ?? 0;
+    const alpha = spec.alpha ?? (isFlat ? 0.88 : 1);
+
+    return [{
+      depth: pt.depth + (spec.depthBias ?? defaultDepth),
+      alpha,
+      paint() {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        if (spec.flipX) {
+          ctx.translate(pt.x, pt.y - lift);
+          ctx.scale(-1, 1);
+          ctx.drawImage(offscreen, -w * 0.5, -h * 0.5, w, h);
+        } else {
+          ctx.drawImage(offscreen, pt.x - w * 0.5, pt.y - h * 0.5 - lift, w, h);
+        }
+        ctx.restore();
+      }
+    }];
+  }
+
+  function renderReeds() {
+    const { c, ctx } = makeOffscreen();
+    for(const [x,height] of [[6,13],[10,17],[14,11],[17,15]]) {
+      ctx.fillStyle='#80965a';
+      ctx.fillRect(x*UNIT,(21-height)*UNIT,UNIT,height*UNIT);
+      ctx.fillStyle='#ae8355';
+      ctx.fillRect((x-1)*UNIT,(20-height)*UNIT,3*UNIT,2*UNIT);
+      ctx.fillStyle='#bd9365';
+      ctx.fillRect((x-1)*UNIT,21*UNIT,3*UNIT,UNIT);
+    }
+    return c;
+  }
+
+  function renderTail(drained) {
+    const c=document.createElement('canvas');
+    c.width=TILE_PX*3;
+    c.height=TILE_PX;
+    const ctx=c.getContext('2d');
+    const count=drained?7:15;
+    for(let i=0;i<count;i++) {
+      const y=13+Math.round(Math.sin(i*.39)*4);
+      const girth=Math.max(2,7-Math.floor(i/3));
+      ctx.fillStyle=drained?'#747f90':'#a35c2a';
+      ctx.fillRect((9+i*3)*UNIT,y*UNIT,4*UNIT,girth*UNIT);
+      ctx.fillStyle=drained?'#a0a9b0':'#ffd477';
+      ctx.fillRect((9+i*3)*UNIT,y*UNIT,4*UNIT,Math.max(1,girth-2)*UNIT);
+    }
+    return c;
+  }
+
+  function emit(spec, ctx3d) {
+    const p = ctx3d.reducedMotion ? 0 : ctx3d.phase;
+    switch (spec.type) {
+      case 'reeds':
+        return emitSprite(renderReeds(), spec, ctx3d);
+      case 'loongTail':
+        return emitSprite(renderTail(spec.drained), {...spec,tiles:3}, ctx3d);
+      case 'lotus':
+        return emitSprite(renderLotusOffscreen(p), spec, ctx3d, 0.32);
+      case 'pearl':
+      case 'loongPearl':
+        return emitSprite(renderPearlOffscreen(p, spec.variant || 'gold'), spec, ctx3d, 0.44);
+      case 'scale':
+        return emitSprite(renderScaleOffscreen(p, spec.variant || 'gold'), spec, ctx3d, 0.36);
+      case 'clawSocket':
+        return emitSprite(renderClawSocketOffscreen(), spec, ctx3d, 0.18);
+      case 'claw':
+        return emitSprite(renderClawOffscreen(p, spec.variant || 'gold'), spec, ctx3d, 0.38);
+      case 'gate':
+        return emitSprite(renderGateOffscreen(p, !!spec.ready), spec, ctx3d, 0.46);
+      case 'stone':
+        return emitSprite(renderStoneOffscreen(), spec, ctx3d, 0.34);
+      case 'torrent':
+        return emitSprite(renderTorrentOffscreen(p), spec, ctx3d, 0.22);
+      default:
+        return [];
+    }
+  }
+
+  return { emit, renderClawOffscreen };
+})();
+
 // levels/voxel/lower-gate.js
 const lowerGateStage = {
   key:'lower',
   title:'Lower Gate',
-  opening:'At the first of three gates, the current throws the young koi back. It needs FISH for the leap.',
-  victory:'You crossed the Lower Gate! The first waterfall falls quiet behind you. Two gates lie upstream.',
+  opening:'The reed roots lie bare. Our ancestor leaped the stone and became the sky. The little koi needs FISH to climb the falls.',
+  victory:'You crossed the Lower Gate! A reed leaf spins in the pool above.',
+  story:{
+    returning:'The falls roar just as before. This time, look beneath the pond.',
+    drop:'A gold minnow splashes into the pool. Swim over to it.',
+    growth:'A golden scale drifts down—a blessing from above.',
+    underside:'A tail lies beneath the stone.'
+  },
+  art:{
+    grownKoi:1,
+    props:[
+      {type:'torrent',x:3,y:2,z:4,sizeMul:.82},
+      {type:'stone',x:3,y:0,z:0,sizeMul:.67},
+      {type:'reeds',x:0,y:.36,z:0,sizeMul:.78},
+      {type:'reeds',x:0,y:.36,z:3,sizeMul:.62}
+    ],
+    underside:{type:'loongTail',x:2,y:-1.04,z:2,sizeMul:.94,depthBias:.3},
+    growthProp:{type:'scale',variant:'gold',sizeMul:.58,depthBias:.7}
+  },
   size: 5,
   start: { x:1, y:0, z:0 },
   launch: { x:2, y:2, z:4 },
@@ -315,24 +832,6 @@ const lowerGateStage = {
   ],
   letters: [
     [0,3,1,'S'], [1,3,0,'H'], [2,3,2,'I'], [3,3,3,'F'], [4,3,4,'T']
-  ],
-  solution:[
-    ['Open the SHIFT shutter','shutter',true, state=>state.mode==='2D' && state.word==='SHIFT'],
-    ['Turn the view clockwise','camera',1, state=>state.word==='TFISH'],
-    ...[...'FISH'].map((letter,index)=>[
-      `Select ${letter}`,'letter',letter,
-      state=>index===3 ? state.placing : state.selection==='FISH'.slice(0,index+1)
-    ]),
-    ['Drop the minnow at (2, 1, 2)','drop',[2,2],state=>state.fish.length===1 && state.fish[0]==='2, 1, 2'],
-    ['Swim forward one tile','swim',[0,1],state=>state.koi==='1, 0, 1'],
-    ['Swim forward one tile','swim',[0,1],state=>state.koi==='1, 0, 2'],
-    ['Swim up and eat the minnow','swim',[1,0],state=>state.koi==='2, 1, 2' && state.eaten===1],
-    ['Close the SHIFT shutter','shutter',false,state=>state.mode==='3D' && !state.connected],
-    ['Turn the middle tier clockwise','tier',1,state=>state.connected],
-    ['Open the SHIFT shutter','shutter',true,state=>state.mode==='2D'],
-    ['Swim onto the connected water tile','swim',[0,1],state=>state.koi==='2, 1, 3'],
-    ['Swim up to the takeoff tile','swim',[0,1],state=>state.atLaunch],
-    ['Swim toward the Lower Gate','swim',[1,0],state=>state.won]
   ]
 };
 
@@ -342,8 +841,9 @@ const middleGateStage = {
   title:'Middle Gate',
   opening:'Above the falls, the river turns back on itself. Board the eddy and ride it to the far bank.',
   victory:'You crossed the Middle Gate! The current releases you into still water. Thunder rolls above the last gate.',
-  currentHint:'The arrows show which way the current lets you leave. Turn the tier with the koi aboard.',
+  currentHint:'Arrows show the exit direction of each current tile. Turn the tier with the koi aboard.',
   startsGrown:true,
+  art:{ grownKoi:2 },
   size:5,
   start:{x:0,y:0,z:2},
   turningTier:1,
@@ -355,20 +855,74 @@ const middleGateStage = {
     [1,1,2,'water',[-1,0]], [1,1,3,'water',[0,-1]], [2,1,2,'water',[-1,0]],
     [2,2,0,'launch'], [3,2,1,'water'], [4,2,0,'gate']
   ],
-  letters:[],
-  solution:[
-    ['Open the shutter to board the eddy','shutter',true,s=>s.mode==='2D'],
-    ['Swim from the bank onto the current','swim',[1,0],s=>s.koi==='1, 1, 2'],
-    ['Return to the cube','shutter',false,s=>s.mode==='3D'&&!s.connected],
-    ['Turn the current with the koi aboard','tier',1,s=>s.koi==='2, 1, 1'&&s.connected],
-    ['Flatten the newly aligned banks','shutter',true,s=>s.mode==='2D'],
-    ['Follow the current north to the ledge','swim',[0,-1],s=>s.atLaunch],
-    ['Swim east through the Middle Gate','swim',[1,0],s=>s.won]
+  letters:[]
+};
+
+/* 修复后的中门回程设计：
+ * - 激流(torrent)位于水道末端/云阶水道(3,2,1)，代表奔涌向云阶的激流；断爪未嵌入断口前，断口(1,1,2)截断了前往(1,1,3)的衔接
+ * - 只有真正能通向下一格的出口才显示箭头，去除无意义的冗余箭头
+ * - 拼出 FIT 后拾取断爪，嵌入断口(1,1,2)修复水路；随后拧动水层对准(2,2,0)起跳格，沿激流与箭头游向云阶跃过中门
+ */
+middleGateStage.returnStage={
+  ...middleGateStage,
+  opening:'The river is cut at a dark socket. Spell FIT to forge a loong claw – the missing piece that mends the river – then ride the river to the Loong Gate.',
+  victory:'The repaired current and torrent carry you to the ledge and through the Middle Gate.',
+  currentHint:'An arrow is the only direction you can leave a pool. Plug the socket with the claw, then turn the water layer until its arrow points at the gold takeoff tile.',
+  word:'FIT',
+  wordDirection:0,
+  fitTile:[1,1,2,[-1,0]],
+  story:{
+    find:'Step 1/5 · Turn the view (↺ ↻) until F, I, T sit side by side from left to right.',
+    fit:'Step 2/5 · You forged a loong claw – the missing piece of the river. Tap the glowing dark socket (the gap) to plug it in.',
+    placed:'Step 3/5 · Claw fitted, the river flows again. Now swim onto the raised blue water layer: tap a pool with a cyan glow.',
+    wrongFace:'Turn the view back until F-I-T reads left to right.'
+  },
+  art:{
+    grownKoi:1,
+    shiftedKoi:2,
+    waterMaterial:'mirror',
+    reflection:{state:0,shiftedState:1,x:2,y:.035,z:4,width:2.86,length:.9},
+    props:[
+      {type:'torrent',x:3,y:2,z:1,sizeMul:.86}
+    ]
+  },
+  start:{x:0,y:0,z:3},
+  fixedTiles:[
+    [0,0,2,'water'], [0,0,3,'water'], [0,0,4,'water'],
+    [1,1,3,'water',[0,-1]],
+    [2,2,0,'launch'], [3,2,1,'water',[-1,0]], [4,2,0,'gate']
+  ],
+  letters:[
+    [0,3,1,'S'], [1,3,3,'F'], [2,3,2,'I'], [3,3,3,'T'], [4,3,1,'H']
   ]
 };
 
+// levels/voxel/upper-gate.js
+const upperStage={
+  key:'upper',title:'Upper Gate',upper:true,
+  opening:'The last gate hangs sealed in the thunder. Something here is written in stone.',
+  victory:'The Shift is complete; Heaven allows only one loong.',
+  currentHint:'The current will not carry you there. Perhaps the river only needs turning.',
+  startsGrown:true,sealed:true,
+  words:[{w:'SHIFT',dir:2},{w:'HIT',dir:1}],
+  art:{grownKoi:2,
+    props:[{type:'torrent',x:2,y:2,z:1,sizeMul:.86},{type:'pearl',variant:'gold',x:4,y:3.1,z:0,sizeMul:.95,hideFlat:true}],
+    underside:{type:'loong',state:2,x:2,y:-1.04,z:2,sizeMul:.9,depthBias:.3},
+    beam:{from:[2,-1,2],to:[4,2.65,0]}},
+  size:5,start:{x:0,y:0,z:3},turningTier:1,
+  launch:{x:2,y:2,z:0},gate:{x:4,y:2,z:0},leap:[1,0],
+  fixedTiles:[[0,0,1,'water'],[0,0,2,'water'],[0,0,3,'water'],[0,0,4,'water'],[1,0,4,'water'],
+    [2,1,2,'water',[1,0]],[1,1,1,'water',[-1,0]],[3,1,1,'water',[-1,0]],[3,1,3,'water',[1,0]],
+    [2,2,1,'water',[0,-1]],[2,2,0,'launch'],[4,2,0,'gate']],
+  letters:[[4,3,0,'S'],[3,3,3,'H'],[2,3,2,'I'],[1,3,4,'F'],[0,3,1,'T']]
+};
+
 // levels/voxel/registry.js
-const voxelStages=[lowerGateStage,middleGateStage];
+const voxelStages=[
+  lowerGateStage, // levels/voxel/lower-gate.js
+  middleGateStage, // levels/voxel/middle-gate.js
+  upperStage, // levels/voxel/upper-gate.js
+];
 
 // engine/voxel-pond.js
 function createVoxelPond(level) {
@@ -383,7 +937,11 @@ function createVoxelPond(level) {
     for(let x=0;x<size;x++) for(let z=0;z<size;z++) grid.set(key(x,0,z),{type:'base'});
     for(const [x,y,z,type,flow] of level.fixedTiles) grid.set(key(x,y,z),{type,flow});
     for(const [x,y,z,letter] of level.letters) grid.set(key(x,y,z),{type:'letter',letter});
-    state={grid,koi:{...level.start},fish:[],eaten:0,forged:false,won:false};
+    if(level.fitTile) {
+      const [x,y,z,flow]=level.fitTile;
+      grid.set(key(x,y,z),{type:'socket',flow});
+    }
+    state={grid,koi:{...level.start},fish:[],eaten:0,forged:false,shifted:false,fitted:false,won:false,seen:false,armed:false,struck:false,opened:false};
   }
   const inRange=n=>Number.isInteger(n) && n>=0 && n<size;
   function surface(x,z) {
@@ -433,6 +991,12 @@ function createVoxelPond(level) {
     const source=projection?surface(x,z):state.grid.get(key(x,y,z));
     return !source?.flow || (dx===source.flow[0] && dz===source.flow[1]);
   }
+  function currentExit(x,y,z,projection) {
+    const source=projection?projectedWater(x,z):state.grid.get(key(x,y,z));
+    if(!source?.flow||!waterTypes.has(source.type)) return null;
+    const [dx,dz]=source.flow;
+    return nextWater(x+dx,z+dz,y,projection)?source.flow:null;
+  }
   function route(tx,tz) {
     if(!canSwim() || !inRange(tx) || !inRange(tz)) return null;
     if(tx===level.gate.x && tz===level.gate.z && same(state.koi,level.launch)) return [level.leap];
@@ -453,18 +1017,37 @@ function createVoxelPond(level) {
     }
     return null;
   }
+  function reachable() {
+    if(!canSwim()) return [];
+    const {x,y,z}=state.koi, seen=new Map([[key(x,y,z),{x,z}]]), queue=[[x,y,z]];
+    for(const [sx,sy,sz] of queue) for(const [dx,dz] of directions) {
+      if(!allowsExit(sx,sy,sz,dx,dz,true)) continue;
+      const nx=sx+dx,nz=sz+dz,tile=nextWater(nx,nz,sy,true);
+      if(!tile||seen.has(key(nx,tile.y,nz))) continue;
+      seen.set(key(nx,tile.y,nz),{x:nx,z:nz});
+      queue.push([nx,tile.y,nz]);
+    }
+    return [...seen.values()];
+  }
   function landing(x,z) {
     const tile=surface(x,z);
+    if(level.fitTile) return !state.fitted&&!state.won&&tile?.type==='socket'?tile:null;
     if(!state.won && tile?.type==='water' && tile.y===turningTier &&
         !state.fish.some(fish=>same(fish,tile)) &&
         (state.koi.x!==x||state.koi.z!==z) && route(x,z)) return tile;
     return null;
   }
   function forge(direction,first,x,z) {
-    if(!reads(direction,'FISH',first)) return false;
+    if(!reads(direction,level.word??'FISH',first)) return false;
+    if(level.wordDirection!==undefined && ((direction%4)+4)%4!==level.wordDirection) return false;
     const tile=landing(x,z);
     if(!tile) return false;
     state.forged=true;
+    if(level.fitTile) {
+      state.fitted=true;
+      state.grid.set(key(tile.x,tile.y,tile.z),{type:'water',flow:tile.flow,fitted:true});
+      return true;
+    }
     state.fish.push({x,y:tile.y,z,gold:true});
     return true;
   }
@@ -492,12 +1075,39 @@ function createVoxelPond(level) {
     state.fish=state.fish.map(fish=>fish.y===y ? turnPosition(fish) : fish);
     return true;
   }
+  function revealAncestor() {
+    if(!level.upper||state.won||state.seen) return false;
+    state.seen=true;
+    return true;
+  }
+  function castUpperWord(direction,word,first,canInvestigate) {
+    const rule=level.words?.find(entry=>entry.w===word);
+    if(!rule||state.won||state.armed) return null;
+    if(((direction%4)+4)%4!==rule.dir||!reads(direction,word,first)) return 'wrong-face';
+    if(word==='SHIFT') {
+      if(state.opened) return 'already-open';
+      state.opened=true;
+      return 'opened';
+    }
+    if(!canInvestigate) return 'return-first';
+    if(!state.seen) return 'look-beneath';
+    state.armed=true;
+    return 'armed';
+  }
+  function strikeBeam() {
+    if(!level.upper||!state.armed||state.won) return false;
+    state.struck=true;
+    state.won=true;
+    return true;
+  }
   function step(dx,dz,{ projection=true }={}) {
     if(state.won) return 'won';
     if(!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1) return 'invalid';
     if(projection&&!canSwim()) return 'covered';
     const {x,y,z}=state.koi;
     if(same(state.koi,level.launch) && dx===level.leap[0] && dz===level.leap[1]) {
+      if(level.fitTile&&!state.fitted) return 'unfitted';
+      if(level.sealed&&!state.opened) return 'sealed';
       if(!state.eaten&&!level.startsGrown) return 'weak';
       state.koi={...level.gate};
       state.won=true;
@@ -516,7 +1126,7 @@ function createVoxelPond(level) {
     return 'ate';
   }
   reset();
-  return { size, level, get state(){return state;}, reset, visibleTile:surface, projectedWater, allowsExit, canSwim, projectedLetters, reads, landing, forge, rotateTier, step, route };
+  return { size, level, get state(){return state;}, reachable, reset, revealAncestor, castUpperWord, strikeBeam, visibleTile:surface, projectedWater, currentExit, allowsExit, canSwim, projectedLetters, reads, landing, forge, rotateTier, step, route };
 }
 
 // beyond-stone/audio.js
@@ -573,113 +1183,6 @@ function createPondAudio(button) {
   return play;
 }
 
-// ui/voxel/replay.js
-function createVoxelReplay({ getSteps, reset, execute, inspect, enter, leave }) {
-  // Coordinates use the level's zero-based x, y, z axes.
-  const panel=document.getElementById('replay');
-  const toggle=document.getElementById('replay-toggle');
-  const summary=document.getElementById('replay-result');
-  const list=document.getElementById('replay-steps');
-  const previous=document.getElementById('replay-previous');
-  const next=document.getElementById('replay-next');
-  const play=document.getElementById('replay-play');
-  let cursor=0,timer=null,failedAt=null;
-  const results=[];
-  let steps=[],rows=[];
-  function loadSteps() {
-    steps=getSteps();
-    list.replaceChildren();
-    rows=['Start from a fresh board',...steps.map(([label])=>label)].map((label,index)=>{
-      const row=document.createElement('li');
-      const button=document.createElement('button');
-      button.type='button';
-      button.textContent=label;
-      button.addEventListener('click',()=>{pause();seek(index);});
-      row.append(button);
-      list.append(row);
-      return button;
-    });
-  }
-  function pause() {
-    clearInterval(timer);
-    timer=null;
-    play.textContent='Play';
-  }
-  function seek(target) {
-    if(target<cursor||failedAt!==null||target===0) {
-      reset();
-      results.length=0;
-      cursor=0;
-      failedAt=null;
-    }
-    while(cursor<target) {
-      const [,action,value,expect]=steps[cursor];
-      try {
-        execute(action,value);
-        const state=inspect();
-        results[cursor]=expect(state)?'Passed':'Failed';
-      } catch(error) {
-        results[cursor]=`Failed (${error.message})`;
-      }
-      cursor++;
-      if(results[cursor-1]!=='Passed') {
-        failedAt=cursor;
-        pause();
-        break;
-      }
-    }
-    const state=inspect();
-    const detail=[state.mode,`letters ${state.word}`,`koi (${state.koi})`];
-    if(state.selection) detail.push(`selected ${state.selection}`);
-    if(state.placing) detail.push('choose a landing');
-    if(state.fish.length) detail.push(`minnow (${state.fish.join('; ')})`);
-    if(state.eaten) detail.push('minnow eaten');
-    if(state.connected) detail.push('upper route open');
-    if(state.won) detail.push('gate crossed');
-    const result=cursor?results[cursor-1]:'Ready';
-    summary.textContent=`${cursor}/${steps.length} · ${result} · ${detail.join(' · ')}`;
-    for(const [index,button] of rows.entries()) {
-      if(cursor===index) button.setAttribute('aria-current','step');
-      else button.removeAttribute('aria-current');
-      const status=index?results[index-1]:null;
-      button.dataset.result=status?.startsWith('Failed')?'Failed':status??'';
-      const label=index?steps[index-1][0]:'Start from a fresh board';
-      button.textContent=status?`${label} · ${status}`:label;
-    }
-    const active=rows[cursor];
-    const top=active.getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop;
-    if(top<list.scrollTop || top+active.offsetHeight>list.scrollTop+list.clientHeight) {
-      list.scrollTop=top;
-    }
-    previous.disabled=cursor===0;
-    next.disabled=cursor===steps.length||failedAt!==null;
-    play.disabled=failedAt!==null;
-    if(cursor===steps.length) pause();
-  }
-  toggle.addEventListener('click',()=>{
-    if(panel.hidden) {
-      enter();
-      loadSteps();
-      panel.hidden=false;
-      toggle.setAttribute('aria-expanded','true');
-      seek(0);
-    } else {
-      pause();
-      panel.hidden=true;
-      toggle.setAttribute('aria-expanded','false');
-      leave();
-    }
-  });
-  previous.addEventListener('click',()=>{pause();seek(cursor-1);});
-  next.addEventListener('click',()=>{pause();seek(cursor+1);});
-  play.addEventListener('click',()=>{
-    if(timer!==null) {pause();return;}
-    if(cursor===steps.length) seek(0);
-    play.textContent='Pause';
-    timer=setInterval(()=>seek(cursor+1),650);
-  });
-}
-
 // ui/voxel/renderer.js
 function insidePolygon(x,y,points) {
   let inside=false;
@@ -691,6 +1194,8 @@ function insidePolygon(x,y,points) {
 }
 const waterMaterial=['#278dd799','#1557a771','#186abb79','#77d1ff'];
 const materials={
+  mirror: ['#87c9e6a0','#1b4967a0','#366d8fa8','#b9efff'],
+  socket: ['#24465d','#101f37','#14324d','#ad8a58'],
   base:   ['#24324e','#111a32','#192541','#354469'],
   water:  waterMaterial,
   middle: ['#38bca182','#10796caa','#168a83aa','#9aeee0'],
@@ -700,7 +1205,7 @@ const materials={
 };
 const cubeDepth=.90;
 function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,isFlat,
-    direction,turnAngle,koi,sprites,letterButtons,pending,gateReady,jumpAt,reducedMotion}) {
+    direction,turnAngle,koi,sprites,letterButtons,pending,gateReady,jumpAt,shiftAt,showUnderside,reducedMotion,fade=1,struck=false,te=0}) {
   const tier=game.level.turningTier;
   const a=yaw;
   const b=pitch;
@@ -746,7 +1251,6 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
       return point;
     });
     const depth=projected.reduce((sum,p)=>sum+p.depth,0)/projected.length;
-    // A near wall becomes translucent where it would hide the swimming koi.
     const coversKoi=!isFlat&&!game.state.won&&depth>koiCenter.depth+.32 &&
       insidePolygon(koiCenter.x,koiCenter.y,projected);
     queue.push({depth,alpha:coversKoi?alpha*.25:alpha,hit:{...hit,points:projected},paint(){
@@ -768,7 +1272,8 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     if(cLocal*p<-.005) face([point(-h,y,-h),point(h,y,-h),point(h,d,-h),point(-h,d,-h)],front,edge,hit);
     if(sLocal*p>.005) face([point(-h,y,-h),point(-h,y,h),point(-h,d,h),point(-h,d,-h)],left,edge,hit);
     if(sLocal*p<-.005) face([point(h,y,-h),point(h,y,h),point(h,d,h),point(h,d,-h)],left,edge,hit);
-    face([point(-h,y,-h),point(h,y,-h),point(h,y,h),point(-h,y,h)],top,edge,hit);
+    if(q<-.001) face([point(-h,d,h),point(h,d,h),point(h,d,-h),point(-h,d,-h)],left,edge,hit);
+    if(q>=-.001) face([point(-h,y,-h),point(h,y,-h),point(h,y,h),point(-h,y,h)],top,edge,hit);
   }
   function badge(label,x,y,z,offset=.025,size=1) {
     const point=project(x,y,z);
@@ -795,15 +1300,28 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
       ctx.drawImage(image,point.x-width*.5,point.y-width*.5-lift,width,width);
     }});
   }
+  const assetContext={ctx,project,scale,isFlat,reducedMotion,phase:(now/1600)%1};
+  function asset(spec) {
+    const pieces=spec.type==='koi'||spec.type==='loong'
+      ? VoxelSpriteLibrary.emit(spec,assetContext)
+      : VoxelPropLibrary.emit(spec,assetContext);
+    if(spec.alphaMul!==undefined) pieces.forEach(p=>{p.alpha*=spec.alphaMul;});
+    queue.push(...pieces);
+  }
+  const {art={}}=game.level;
+  function koiAsset(x,y,z,grown,options={}) {
+    asset({type:'koi',kind:game.state.shifted?(art.shiftedKoi??2):grown?(art.grownKoi??1):(art.youngKoi??0),x,y,z,...options});
+  }
   ctx.clearRect(0,0,w,h);
   const readable=new Map(game.projectedLetters(direction).map(slot=>[slot.letter,slot]));
+  const reach=isFlat&&blend>.9&&!game.state.won?new Set(game.reachable().map(r=>r.x+','+r.z)):null;
   for(const [id,tile] of game.state.grid) {
     const [x,y,z]=id.split(',').map(Number);
     if(blend===1&&!tile.letter&&game.visibleTile(x,z)?.y!==y) continue;
     const top=yAt(y);
     const placed=position(x,y,z);
     let material=tile.type;
-    if(y===tier && tile.type==='water') material='middle';
+    if(y===tier && tile.type==='water') material=art.waterMaterial??'middle';
     if(pending && tile.type==='launch') material='water';
     alpha=1;
     if(tile.letter) {
@@ -820,16 +1338,32 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     if(alpha>.005) cube(placed.x,top,placed.z,material,y===tier?turnAngle:0,{tier:y,x,z});
     offsetX=offsetY=0;
     if(tile.letter) continue;
-    if(tile.flow) {
-      const [dx,dz]=tile.flow;
-      const fx=dx*Math.cos(turnAngle)-dz*Math.sin(turnAngle);
-      const fz=dx*Math.sin(turnAngle)+dz*Math.cos(turnAngle);
-      const right=fx*c+fz*s, down=fz*c-fx*s;
-      const arrow=Math.abs(right)>Math.abs(down)?right>0?'→':'←':down>0?'↓':'↑';
-      badge(arrow,placed.x,top+.035,placed.z,.18,1.8);
-    }
-    if(material==='middle' && !tile.flow && blend<.3) {
-      badge('↻',placed.x,centerYFor(y)+.18,placed.z,.8,1.35);
+    const open=game.currentExit(x,y,z,isFlat);
+    const flow=open||(game.level.upper&&(tile.type==='water'||tile.type==='launch')&&tile.flow?tile.flow:null);
+    if(flow) {
+      const [dx,dz]=flow;
+      const angle=y===tier?turnAngle:0;
+      const fx=dx*Math.cos(angle)-dz*Math.sin(angle);
+      const fz=dx*Math.sin(angle)+dz*Math.cos(angle);
+      const start=project(placed.x+fx*.09,top+.035,placed.z+fz*.09);
+      const tip=project(placed.x+fx*.47,top+.035,placed.z+fz*.47);
+      const heading=Math.atan2(tip.y-start.y,tip.x-start.x);
+      const head=Math.max(4,scale*.13);
+      queue.push({depth:tip.depth+.22,alpha:open?1:.38,paint(){
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(start.x,start.y);ctx.lineTo(tip.x,tip.y);
+        ctx.strokeStyle='#1d678a';ctx.lineWidth=Math.max(5,scale*.17);ctx.stroke();
+        ctx.setLineDash([Math.max(3,scale*.10),Math.max(2,scale*.08)]);
+        ctx.lineDashOffset=reducedMotion?0:-now*.045;
+        ctx.strokeStyle='#b8f5ff';ctx.lineWidth=Math.max(2,scale*.055);ctx.stroke();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(tip.x,tip.y);
+        ctx.lineTo(tip.x-head*Math.cos(heading-.62),tip.y-head*Math.sin(heading-.62));
+        ctx.lineTo(tip.x-head*Math.cos(heading+.62),tip.y-head*Math.sin(heading+.62));
+        ctx.closePath();ctx.fillStyle='#ddfbff';ctx.fill();
+      }});
     }
     if(tile.type==='water' && game.visibleTile(x,z)?.y===y) {
       const surface=project(placed.x,top+.018,placed.z);
@@ -842,7 +1376,16 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
         ctx.strokeStyle='#c2fbfa';ctx.lineWidth=1;ctx.stroke();
       }});
     }
+    if(tile.type==='socket') asset({type:'clawSocket',x:placed.x,y:top+.035,z:placed.z,sizeMul:.90,alpha:pending?1:.64});
+    if(tile.fitted) asset({type:'claw',variant:'broken',x:placed.x,y:top+.03,z:placed.z,sizeMul:.60,alpha:.85,depthBias:.1});
     if(tile.type==='launch'&&!pending) badge(leapArrow,x,top+.045,z,.15);
+    if(isFlat&&blend>.9&&tile.type==='launch'&&game.level.upper) {
+      const A=project(x,top,z),B=project(game.level.gate.x,yAt(game.level.gate.y),game.level.gate.z);
+      queue.push({depth:A.depth+.2,alpha:game.state.opened?.95:.4,paint(){
+        ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle='#ffd482';ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo((A.x+B.x)/2,(A.y+B.y)/2-scale*.8,B.x,B.y);ctx.stroke();ctx.restore();
+      }});
+    }
     if(tile.type==='gate') {
       if(gateReady) {
         const point=project(x,centerYFor(y),z);
@@ -852,7 +1395,7 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
           ctx.fillStyle=glow;ctx.fillRect(point.x-scale,point.y-scale,scale*2,scale*2);
         }});
       }
-      sprite('gate',x,centerYFor(y),z,1.08,.56);
+      asset({type:'gate',x,y:centerYFor(y),z,ready:gateReady,sizeMul:1.08,depthBias:.56});
     }
     if(isFlat&&game.visibleTile(x,z)?.y===y) {
       const point=project(placed.x,top,placed.z);
@@ -872,6 +1415,28 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
           }});
         }
       }
+      if(reach?.has(x+','+z)&&!pending&&tile.type!=='gate') {
+        const gold=tile.type==='launch';
+        queue.push({depth:point.depth+.05,alpha:.9,paint(){
+          ctx.beginPath();
+          points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+          ctx.closePath();
+          ctx.fillStyle=gold?'#ffd48238':'#5ce1e62e';ctx.fill();
+          ctx.strokeStyle=gold?'#ffd482':'#5ce1e6aa';ctx.lineWidth=1.5;ctx.stroke();
+        }});
+      }
+      const boarding=game.level.fitTile&&game.state.fitted&&!game.state.won&&!pending&&!gateReady &&
+        game.state.koi.y!==tier&&tile.type==='water'&&y===tier&&!!game.route(x,z);
+      const ledge=game.level.fitTile&&tile.type==='launch'&&gateReady;
+      if((boarding||ledge)&&blend>.9) {
+        queue.push({depth:point.depth+.07,alpha:.94,paint(){
+          ctx.beginPath();
+          points.forEach((corner,index)=>index?ctx.lineTo(corner.x,corner.y):ctx.moveTo(corner.x,corner.y));
+          ctx.closePath();
+          ctx.fillStyle=ledge?'#dca74148':'#187eaa50';ctx.fill();
+          ctx.strokeStyle=ledge?'#ffd482':'#98ebff';ctx.lineWidth=2;ctx.stroke();
+        }});
+      }
       if(pending&&blend>.9&&game.landing(x,z)) {
         queue.push({depth:point.depth+.06,alpha:.86,paint(){
           ctx.beginPath();
@@ -885,18 +1450,18 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
   }
   const {fish,eaten}=game.state;
   const grown=eaten||game.level.startsGrown;
-  alpha=1;
   if(game.state.won) {
     const {launch,gate}=game.level;
     const t=reducedMotion?1:Math.min(1,(now-jumpAt)/510);
     const y=centerYFor(launch.y+(gate.y-launch.y)*t);
-    sprite('grown',launch.x+(gate.x-launch.x)*t,y,launch.z+(gate.z-launch.z)*t,1.05+Math.sin(t*Math.PI)*.22,1.2,Math.sin(t*Math.PI)*scale*.85);
+    const arc=Math.sin(t*Math.PI);
+    if(!struck&&(t<1||!game.level.upper)) koiAsset(launch.x+(gate.x-launch.x)*t,y,launch.z+(gate.z-launch.z)*t,true,
+      {sizeMul:1.05+arc*.22,depthBias:1.2,lift:arc*scale*.85});
+    else if(!struck) asset({type:'loong',state:4,x:gate.x,y:centerYFor(gate.y)+.25,z:gate.z,sizeMul:.8,depthBias:1.2,lift:reducedMotion?0:Math.sin(now*.003)*4});
   } else {
-    alpha=1;
-    sprite(grown?'grown':'koi',koiXZ.x,centerYFor(koi.y),koiXZ.z,grown?.97:.87,.38);
+    koiAsset(koiXZ.x,centerYFor(koi.y),koiXZ.z,grown,{sizeMul:grown?.97:.87,depthBias:.38});
   }
   for(const minnow of fish) {
-    alpha=1;
     const placed=position(minnow.x,minnow.y,minnow.z);
     if(isFlat) {
       const point=project(placed.x,centerYFor(minnow.y),placed.z);
@@ -909,42 +1474,150 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     }
     sprite('goldFish',placed.x,centerYFor(minnow.y),placed.z,.68,.38);
   }
+  for(const decoration of art.props??[]) {
+    if(decoration.hideFlat&&isFlat) continue;
+    const {x,y,z}=decoration;
+    const pos=position(x,y,z);
+    if(decoration.type==='torrent') {
+      const torrentAlpha = game.level.fitTile && !game.state.fitted ? 0.35 : 0.95;
+      asset({...decoration,...pos,y:centerYFor(y),alpha:torrentAlpha});
+    } else {
+      asset({...decoration,...pos,y:centerYFor(y),alphaMul:decoration.type==='pearl'&&struck?Math.max(.15,1-(te-1)*.5):1});
+    }
+  }
+  if(art.reflection) {
+    const {x,y,z,width,length,state,shiftedState}=art.reflection;
+    const corners=[
+      project(x+width/2,yAt(y),z+length/2),project(x-width/2,yAt(y),z+length/2),
+      project(x-width/2,yAt(y),z-length/2),project(x+width/2,yAt(y),z-length/2)
+    ];
+    const visibility=Math.max(0,Math.min(1,(Math.abs(c)-.08)/.55));
+    const rearInset=Math.max(0,Math.min(1,(-c-.55)/.3))*(1-blend);
+    function mirrorPanel(points,depth,opacity) {
+      if(opacity<.001) return;
+      const [origin,right,,down]=points;
+      queue.push({depth,alpha:opacity,paint(){
+        ctx.save();
+        ctx.beginPath();
+        points.forEach((point,index)=>index?ctx.lineTo(point.x,point.y):ctx.moveTo(point.x,point.y));
+        ctx.closePath();
+        ctx.fillStyle='#15394b';
+        ctx.fill();
+        ctx.strokeStyle='#7ed6e0';
+        ctx.lineWidth=1.5;
+        ctx.stroke();
+        ctx.clip();
+        ctx.transform(right.x-origin.x,right.y-origin.y,down.x-origin.x,down.y-origin.y,origin.x,origin.y);
+        ctx.fillStyle='#225269';
+        ctx.fillRect(.025,.075,.95,.85);
+        if(visibility>.001) {
+          const image=VoxelSpriteLibrary.renderLoongOffscreen(game.state.shifted?shiftedState:state,
+            reducedMotion?1:.6+.4*Math.sin(assetContext.phase*Math.PI*2));
+          ctx.imageSmoothingEnabled=false;
+          ctx.globalAlpha=opacity*visibility*.76;
+          if(c>0) {
+            ctx.translate(1,0);
+            ctx.scale(-1,1);
+          }
+          ctx.drawImage(image,.055,.10,.89,.8);
+        }
+        ctx.restore();
+      }});
+    }
+    mirrorPanel(corners,project(x,yAt(y),z).depth+.055,1-rearInset);
+    if(rearInset>.001) {
+      const halfWidth=width*scale/2;
+      const top=sceneTop+6;
+      const bottom=top+scale*.65;
+      mirrorPanel([
+        {x:centerX-halfWidth,y:top},{x:centerX+halfWidth,y:top},
+        {x:centerX+halfWidth,y:bottom},{x:centerX-halfWidth,y:bottom}
+      ],Infinity,rearInset);
+    }
+  }
+  if(showUnderside && art.underside && !isFlat && pitch<-.55) {
+    const st=game.state, jade=st.struck&&te>1.5;
+    const ash=st.won&&!st.struck?Math.max(0,1-(now-jumpAt-700)/2500):jade?Math.max(.4,1-(te-1.5)*.3):1;
+    asset({...art.underside,state:jade?3:art.underside.state,alphaMul:ash,drained:!!eaten});
+    if(art.beam&&ash>0&&(!st.struck||te<1.2)) {
+      const A=project(...art.beam.from),B=project(...art.beam.to);
+      A.x-=scale*1.75*(art.underside.sizeMul??1);
+      const cut=st.struck?Math.min(1,te/1.2):0;
+      queue.push({depth:A.depth+.2,alpha:ash,paint(){
+        ctx.save();ctx.lineCap='round';ctx.shadowColor='#ffcf5c';ctx.shadowBlur=14;
+        ctx.strokeStyle='#ffd45c';ctx.lineWidth=Math.max(4,scale*.14);
+        ctx.setLineDash([scale*.3,scale*.12]);ctx.lineDashOffset=-now*.05*(st.struck?-1:1);
+        ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(A.x+(B.x-A.x)*(1-cut*.7),A.y+(B.y-A.y)*(1-cut*.7));ctx.stroke();
+        ctx.restore();
+      }});
+    }
+  }
+  if(art.growthProp && now-shiftAt<1150) {
+    const progress=reducedMotion?1:Math.min(1,(now-shiftAt)/1150);
+    asset({...art.growthProp,x:koiXZ.x,y:centerYFor(koi.y)+.65*(1-progress),z:koiXZ.z,
+      lift:scale*.5*(1-progress),alpha:1-progress*.55});
+  }
   targets.sort((a,b)=>a.depth-b.depth);
   queue.sort((a,b)=>a.depth-b.depth);
   const blockFaces=isFlat?[]:queue.filter(item=>item.hit).map(item=>item.hit);
   queue.forEach(item=>{
-    ctx.globalAlpha=item.alpha;
+    ctx.globalAlpha=item.alpha*fade;
     item.paint();
   });
   ctx.globalAlpha=1;
   return {targets,blockFaces};
 }
 
+function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
+  if(te>1.5&&fade>0) {
+    const u=Math.min(w,h)*.09;
+    ctx.save();ctx.globalAlpha=Math.min(1,(te-1.5)/1.2)*fade;ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2.5;
+    for(const line of [[[-5,-.5],[-2,-.2],[0,.6],[2.5,.2],[5,1.2]],[[-.8,-4],[-.2,-1.5],[.7,0],[0,1.8],[.5,4]]]) {
+      ctx.beginPath();line.forEach(([a,b],i)=>i?ctx.lineTo(w/2+a*u,h*.5+b*u):ctx.moveTo(w/2+a*u,h*.5+b*u));ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if(te>5) {
+    const t=te-5,S=Math.min(w*.125,h*.16),bx=Math.min(w*.38,w*.22+t*w*.03),by=h*.5+(reducedMotion?0:Math.sin(t*1.6)*h*.03);
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(VoxelSpriteLibrary.renderKoiOffscreen(3,1),bx+S*2,by+S*.2,S,S);
+    ctx.scale(-1,1);
+    ctx.drawImage(VoxelSpriteLibrary.renderLoongOffscreen(3,reducedMotion?1:.6+.4*Math.sin(now/1600*6.28)),-(bx+S*4.5),by-S*1.1,S*5,S);
+    ctx.restore();
+  }
+}
+
 // beyond-stone/app.js
 (() => {
   let stageIndex=voxelStages.findIndex(stage=>stage.key===document.body.dataset.stage);
-  let game=createVoxelPond(voxelStages[stageIndex]);
+  const clearedGates=new Set();
+  const secondRunKey='koi-shift-second-journey';
+  let secondJourney=false;
+  try { secondJourney=localStorage.getItem(secondRunKey)==='unlocked'; } catch {}
+  const debugReturn=document.body.dataset.journey==='return';
+  function stageFor(index) {
+    const stage=voxelStages[index];
+    return (secondJourney||debugReturn)&&stage.returnStage?stage.returnStage:stage;
+  }
+  let game=createVoxelPond(stageFor(stageIndex));
+  const openingLine=()=>secondJourney&&game.level.story?.returning?game.level.story.returning:game.level.opening;
+  const canLookBeneath=()=>(secondJourney||debugReturn)&&!!game.level.art?.underside;
+  const canEnterTimeGate=()=>game.state.won&&game.level.key==='upper'&&
+    ['lower','middle','upper'].every(key=>clearedGates.has(key));
   const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
   const message=document.getElementById('message'), shutter=document.getElementById('shutter');
-  message.textContent=game.level.opening;
+  message.textContent=openingLine();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const sprites={};
-  for(const [name,piece] of Object.entries({
-    koi:{type:'koi',size:2}, grown:{type:'koi',size:3},
-    goldFish:{type:'bait'}, gate:{type:'gate'}
-  })) {
-    let svg=SpriteCatalog.render(piece).replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
-    if(name==='goldFish') {
-      const colors={'#0284c7':'#cc872c','#7dd3fc':'#ffc84e','#bae6fd':'#ffe7a3','#e0f2fe':'#fff4cf','#38bdf8':'#f3a840'};
-      svg=svg.replace(/#[0-9a-f]{6}/g,color=>colors[color]??color);
-    }
-    const image=new Image();
-    image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-    sprites[name]=image;
-  }
+  const colors={'#0284c7':'#cc872c','#7dd3fc':'#ffc84e','#bae6fd':'#ffe7a3','#e0f2fe':'#fff4cf','#38bdf8':'#f3a840'};
+  const bait=SpriteCatalog.render({type:'bait'}).replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"')
+    .replace(/#[0-9a-f]{6}/g,color=>colors[color]??color);
+  const goldFish=new Image();
+  goldFish.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bait);
+  const sprites={goldFish};
+  const clawPreview=VoxelPropLibrary.renderClawOffscreen(0,'broken').toDataURL();
   let w,h,yaw=0,pitch=.43,direction=0,blend=0,held=false,locked=false,drag=null;
   let orbitYaw=0,orbitPitch=pitch;
-  let liveSession=null,gateReady=false;
+  let gateReady=false,shiftAt=-Infinity,struckAt=-Infinity,ended=false,lastSig='';
   const carriedFish=sprites.goldFish.cloneNode();
   carriedFish.id='carried-fish';
   carriedFish.alt='';
@@ -959,7 +1632,7 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
   window.addEventListener('pointerdown',followPointer,{capture:true,passive:true});
   const playSound=createPondAudio(document.getElementById('sound'));
   function cue(event,note,delay) {
-    if(!liveSession) playSound(event,note,delay);
+    playSound(event,note,delay);
   }
   let previousFlat=false,flash=-1000,jumpAt=-1000,targets=[],blockFaces=[];
   let swimMotion=null,routeTimer=null,pending=null,selection=[],sliceMotion=null;
@@ -1031,8 +1704,16 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   const ease=t=>1-(1-t)**3;
   const flat=()=>locked || held;
-  const announce=text=>{message.textContent=text;};
+  const announce=text=>{if(text!=null) message.textContent=text;};
   const moves={up:[0,-1],left:[-1,0],down:[0,1],right:[1,0]};
+  function findFitHint() {
+    const {word,wordDirection,story}=game.level;
+    const visible=((direction%4)+4)%4===wordDirection &&
+      game.projectedLetters(direction).some(slot=>game.reads(direction,word,slot.column));
+    return visible
+      ? (flat()?'Step 1/5 · Drag across F → I → T to forge the dragon claw.':'Step 1/5 · Open SHIFT (2D), then drag across F → I → T.')
+      : story.find;
+  }
   function turnView(delta) {
     if(game.state.won) return;
     clearStroke();
@@ -1040,19 +1721,54 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     orbitYaw-=delta*quarter;
     selection=[];
     cancelRoute();
-    if(flat()&&game.level.letters.length&&!pending&&!game.state.forged) announce('The koi needs FISH. What can you read from here?');
+    if(flat()&&game.level.letters.length&&!pending&&!game.state.forged) announce(game.level.upper?upperHint():game.level.fitTile?findFitHint():'The koi needs FISH. What can you read from here?');
     update();
   }
   document.getElementById('turn-left').addEventListener('click',()=>turnView(-1));
   document.getElementById('turn-right').addEventListener('click',()=>turnView(1));
 
+  function selectUpper(glyph,delay=0) {
+    const s=game.state,words=game.level.words;
+    if(s.won||s.armed||drag) return;
+    if(!flat()) { locked=true; shutterChanged(); return; }
+    const slot=game.projectedLetters(direction).find(item=>item.letter===glyph);
+    if(!slot) return;
+    if(selection.at(-1)?.letter===glyph) { selection.pop(); update(); return; }
+    if(selection.length && slot.column!==selection.at(-1).column+1) selection=[];
+    selection.push(slot);
+    const text=selection.map(item=>item.letter).join('');
+    const spec=words.find(item=>item.w===text);
+    if(words.some(item=>item.w.startsWith(text))) cue('letter',Math.min(3,text.length-1),delay);
+    if(spec) {
+      const first=selection[0].column;
+      selection=[];
+      const outcome=game.castUpperWord(direction,spec.w,first,canLookBeneath());
+      const copy={
+        'wrong-face':'Turn the view until the letters read from left to right.',
+        'already-open':'The gate is already open.',
+        opened:'The gate opens.',
+        'return-first':'This word will matter when you return through time.',
+        'look-beneath':'Something is hidden beneath the cube. Use Look beneath first.',
+        armed:'If Heaven allows only one loong, then let there be none.'
+      };
+      if(outcome==='opened') cue('bridge');
+      if(outcome==='armed') cancelRoute();
+      announce(copy[outcome]);
+    } else if(!words.some(item=>item.w.startsWith(text))) {
+      selection=words.some(item=>item.w[0]===glyph)?[slot]:[];
+      announce('That did not make a word. Read neighboring letters from left to right.');
+    }
+    update();
+  }
   function selectLetter(glyph,delay=0) {
-    if(game.state.won||drag||pending) return;
+    if(game.level.upper) return selectUpper(glyph,delay);
+    if(game.state.won||game.state.fitted||game.state.armed||drag||pending) return;
+    const target=game.level.word??'FISH';
     if(!flat()) { locked=true; shutterChanged(); return; }
     const slots=game.projectedLetters(direction);
     const slot=slots.find(item=>item.letter===glyph);
     if(!slot) return;
-    if(!selection.length && glyph!=='F') {
+    if(!selection.length && glyph!==target[0]) {
       announce('Start at the first letter of the word you see.');
       return;
     }
@@ -1062,25 +1778,32 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
       return;
     }
     if(selection.length && slot.column!==selection.at(-1).column+1) {
-      selection=glyph==='F'?[slot]:[];
+      selection=glyph===target[0]?[slot]:[];
       announce('Choose neighboring letters from left to right.');
       update();
       return;
     }
     selection.push(slot);
     const word=selection.map(item=>item.letter).join('');
-    if('FISH'.startsWith(word)) cue('letter',word.length-1,delay);
-    if(word==='FISH' && game.reads(direction,word,selection[0].column)) {
+    if(target.startsWith(word)) cue('letter',word.length-1,delay);
+    if(word===target && game.reads(direction,word,selection[0].column)) {
+      if(game.level.wordDirection!==undefined && ((direction%4)+4)%4!==game.level.wordDirection) {
+        selection=[];
+        announce(game.level.story.wrongFace);
+        update();
+        return;
+      }
       pending={direction,first:selection[0].column};
+      if(game.level.fitTile) game.state.shifted=true;
       if(!pointer) {
         const rect=letterButtons.get(glyph).getBoundingClientRect();
         followPointer({clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2});
       }
       selection=[];
       cancelRoute();
-      announce('FISH selected. Choose a glowing pool on the middle tier.');
-    } else if(!'FISH'.startsWith(word)) {
-      selection=glyph==='F'?[slot]:[];
+      announce(game.level.story?.fit||'FISH selected. Choose a glowing pool on the middle tier.');
+    } else if(!target.startsWith(word)) {
+      selection=glyph===target[0]?[slot]:[];
       announce('That sequence did not make a word. Read the neighboring letters again.');
     }
     update();
@@ -1093,11 +1816,12 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     if(!flat()||game.state.won) return;
     const {gate,launch}=game.level;
     let path=game.route(x,z);
-    if(!path && (game.state.eaten||game.level.startsGrown) && x===gate.x && z===gate.z) {
+    if(!path && !game.level.upper && (game.state.eaten||game.level.startsGrown) && x===gate.x && z===gate.z) {
       const approach=game.route(launch.x,launch.z);
       if(approach) path=[...approach,game.level.leap];
     }
-    if(!path) { announce(game.level.currentHint||'No connected water route to that tile.'); return; }
+    if(!path&&game.level.upper&&x===gate.x&&z===gate.z) { announce('Too far to leap. Only the takeoff stone can throw you across the gap.'); return; }
+    if(!path) { announce(game.level.fitTile?(game.state.fitted?'Not reachable: in 2D, pools connect only when they touch and an arrow lets you leave. Cyan glow = where you can go.':mirrorHint()):game.level.currentHint||'No connected water route to that tile.'); return; }
     cancelRoute();
     let index=0;
     function advance() {
@@ -1110,24 +1834,77 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     if(pause && !reduced.matches) routeTimer=setTimeout(advance,pause+5);
     else advance();
   }
-  const nextStage=document.getElementById('next-stage');
-  nextStage.addEventListener('click',()=>{
-    if(!game.state.won||liveSession||stageIndex+1>=voxelStages.length) return;
-    game=createVoxelPond(voxelStages[++stageIndex]);
+  const underside=document.getElementById('underside');
+  underside.addEventListener('click',()=>{
+    if(!canLookBeneath()||flat()||game.state.won) return;
+    orbitPitch=orbitPitch<0?.43:-quarter;
+    update();
+  });
+  function loadStage(index) {
+    game=createVoxelPond(stageFor(index));
+    stageIndex=index;
     tier=game.level.turningTier;
     loadLetters();
     reset();
+  }
+  const timeGate=document.getElementById('time-gate');
+  timeGate.addEventListener('click',()=>{
+    if(!canEnterTimeGate()) return;
+    secondJourney=true;
+    try { localStorage.setItem(secondRunKey,'unlocked'); } catch {}
+    clearedGates.clear();
+    loadStage(voxelStages.findIndex(stage=>stage.key==='lower'));
   });
+  const nextStage=document.getElementById('next-stage');
+  nextStage.addEventListener('click',()=>{
+    if(!game.state.won||stageIndex+1>=voxelStages.length) return;
+    loadStage(stageIndex+1);
+  });
+  function mirrorHint() {
+    if(!game.state.fitted) return findFitHint();
+    const {x,y,z}=game.state.koi;
+    const {launch}=game.level;
+    if(x===launch.x&&y===launch.y&&z===launch.z) return 'Step 5/5 · Swim toward the gate, or tap it, to leap.';
+    if(gateReady) return flat()?'Step 5/5 · Connected! Tap the gold takeoff tile, then the gate.':'Step 5/5 · Connected! Open SHIFT (2D) and tap the gold takeoff tile.';
+    if(y!==tier) return flat()?'Step 3/5 · Swim onto the raised blue water layer (cyan glow = where you can go).':'Step 3/5 · Open SHIFT (2D) and swim onto the raised blue water layer.';
+    return flat()?'Step 4/5 · Close SHIFT (back to 3D), then press ↻ Turn water layer.':'Step 4/5 · Press ↻ Turn water layer until its arrow points at the gold takeoff tile. The koi rides along.';
+  }
+  const strikeBtn=document.getElementById('strike'),river=document.getElementById('river'),gorge=document.querySelector('.gorge');
+  function upperHint() {
+    const s=game.state,{x,y,z}=s.koi,l=game.level.launch;
+    if(s.armed||s.won) return null;
+    if(x===l.x&&y===l.y&&z===l.z&&!s.opened) return 'The gate does not stir. It wants to be asked.';
+    if(gateReady) return 'The takeoff stone glows. Beyond the gap, Heaven waits.';
+    if(s.seen) return 'That crimson crescent... it was never a monster. Heaven allows only one loong—unless a word says otherwise.';
+    if(s.opened) return 'The gate has opened. The river has not yet found its way to it.';
+    if(y===tier) return 'The eddy turns beneath you, patient as the moon.';
+    if(flat()) return 'Flattened, the cube lies open. Its letters read true only from the right side.';
+    return game.level.opening;
+  }
+  function upperTip() {
+    if(game.state.armed) return 'PRESS [SHIFT] TO STRIKE';
+    const v=flat()?['+Z','+X','-Z','-X'][((direction%4)+4)%4]:pitch<-.9?'-Y':'+Y';
+    return flat()?'VIEW: '+v+' · release [SHIFT] to return':'DRAG TO ROTATE · HOLD [SHIFT] — FLATTEN · VIEW: '+v;
+  }
+  function strike() {
+    if(!game.strikeBeam()) return;
+    struckAt=performance.now();
+    cue('gate');
+    update();
+  }
+  strikeBtn.addEventListener('click',strike);
   function update() {
     const {eaten,won,forged,koi}=game.state;
     const strong=!!eaten||game.level.startsGrown;
-    document.getElementById('chapter-title').textContent='KOI SHIFT · '+game.level.title.toUpperCase();
+    document.getElementById('chapter-title').textContent='KOI SHIFT · '+game.level.title.toUpperCase()+(game.level.upper?' · VIEW: '+(flat()?['+Z','+X','-Z','-X'][((direction%4)+4)%4]:pitch<-.9?'-Y':'+Y'):'');
+    strikeBtn.hidden=!(game.state.armed&&!game.state.struck);
     document.title='Koi Shift — '+game.level.title;
-    nextStage.hidden=!won||!!liveSession||stageIndex+1>=voxelStages.length;
+    timeGate.hidden=!canEnterTimeGate();
+    nextStage.hidden=!won||stageIndex+1>=voxelStages.length;
     if(!nextStage.hidden) nextStage.textContent='Continue to the '+voxelStages[stageIndex+1].title;
-    gateReady=!!strong&&!won&&!!game.route(game.level.launch.x,game.level.launch.z);
+    gateReady=!!strong&&!won&&!!game.route(game.level.launch.x,game.level.launch.z)&&(!game.level.sealed||game.state.opened);
     const size=document.getElementById('size');
-    size.textContent=won?'Gate crossed':strong?'Leap ready':'Young Koi';
+    size.textContent=game.state.struck?'River freed':won?'Gate crossed':game.level.upper?(game.state.opened?'Gate open':'Gate sealed'):game.level.fitTile?(game.state.fitted?'Claw fitted':'Claw needed'):strong?'Leap ready':'Young Koi';
     size.classList.toggle('gold',!!strong);
     shutter.hidden=won;
     document.body.classList.toggle('crossed',won);
@@ -1141,12 +1918,21 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
       letterLayer.replaceChildren(...slots.map(slot=>letterButtons.get(slot.letter)));
     }
     for(const [glyph,button] of letterButtons) {
-      button.disabled=won||!!pending;
+      button.disabled=won||game.state.fitted||!!pending;
       button.setAttribute('aria-pressed',selection.some(slot=>slot.letter===glyph));
     }
     document.getElementById('camera').hidden=won;
-    document.getElementById('turn-tier').hidden=flat()||won;
-    carriedFish.hidden=!pending||!!liveSession;
+    underside.hidden=flat()||won||!canLookBeneath();
+    underside.textContent=orbitPitch<0?'Return to pond':'Look beneath';
+    underside.setAttribute('aria-pressed',String(orbitPitch<0));
+    const turnTierButton=document.getElementById('turn-tier');
+    turnTierButton.hidden=flat()||won;
+    turnTierButton.textContent=game.level.fitTile||game.level.upper?'↻ Turn water layer':'↻ Teal tier';
+    turnTierButton.setAttribute('aria-label',game.level.fitTile?'Turn the water layer clockwise':'Turn teal water tier clockwise');
+    carriedFish.hidden=!pending;
+    carriedFish.src=pending&&game.level.fitTile?clawPreview:goldFish.src;
+    const wordGoal=document.getElementById('word-goal');
+    wordGoal.hidden=!game.level.fitTile||!!pending||game.state.fitted||won;
     document.getElementById('cancel-placement').hidden=!pending;
     const atLaunch=koi.x===game.level.launch.x && koi.y===game.level.launch.y && koi.z===game.level.launch.z;
     const angle=direction*quarter;
@@ -1157,15 +1943,21 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
       button.classList.toggle('gate-direction',atLaunch&&strong&&!won&&dx===game.level.leap[0]&&dz===game.level.leap[1]);
     }
     document.getElementById('swim').hidden=won||!!pending;
-    document.getElementById('tip').textContent=won?game.level.title+' crossed':atLaunch&&strong?'Swim toward the gate or tap it to leap.':pending?'Drop on a glowing middle-tier pool.'
+    document.getElementById('tip').textContent=game.state.struck?'The river flows free.':won?game.level.title+' crossed':game.level.upper?upperTip():atLaunch&&strong?'Swim toward the gate or tap it to leap.':pending?(game.level.fitTile?'Tap the glowing dark socket to plug in the claw.':'Drop on a glowing middle-tier pool.')
+      :game.level.fitTile?mirrorHint()
       :game.level.currentHint?game.level.currentHint
       :flat()?forged?'Swim along shared water edges in 2D.':'Turn the view. Tap or trace a word from left to right.'
+      :orbitPitch<0&&game.level.story?.underside?game.level.story.underside
       :eaten?'Drag teal water sideways or press [ / ] to turn the tier.':'Drag to look around · Tap amber or open SHIFT to read.';
+    if(game.level.upper) {
+      const sig=[won,game.state.armed,game.state.opened,game.state.seen,gateReady,koi.y===tier,flat(),atLaunch].join();
+      if(sig!==lastSig) { lastSig=sig; announce(upperHint()); }
+    }
   }
   function cancelPlacement() {
     pending=null;
     selection=[];
-    announce('Placement cancelled. Read the letters again when ready.');
+    announce(game.level.fitTile?'Claw placement cancelled. Spell FIT to claim the claw again.':'Placement cancelled. Read the letters again when ready.');
     update();
   }
   function bridgeHint() {
@@ -1182,12 +1974,14 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
       const droppedWord=!!pending && !flat();
       if(!flat()) pending=null;
       if(flat()&&!game.state.won) cue('shutter');
-      if(!game.state.won) announce(droppedWord?'Shutter closed. No fish was placed.'
+      if(!game.state.won) announce(droppedWord?(game.level.fitTile?'Claw placement cancelled. Spell FIT again.':'Shutter closed. No fish was placed.')
+        :game.level.upper?upperHint()
+        :game.level.fitTile?mirrorHint()
         :game.level.currentHint?game.level.currentHint
         :game.state.eaten?bridgeHint()
         :game.state.forged?'Swim to the golden fish.'
         :flat()?'Read the actual letters from this view. Turn the view if the word is hidden.'
-        :game.level.opening);
+        :openingLine());
     }
     previousFlat=flat();
     update();
@@ -1202,9 +1996,9 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     clearStroke();
     cancelRoute();
     game.reset();
-    held=false;locked=false;previousFlat=false;flash=-1000;jumpAt=-1000;
+    struckAt=-Infinity;ended=false;lastSig='';held=false;locked=false;previousFlat=false;flash=-1000;jumpAt=-1000;shiftAt=-Infinity;
     drag=null;direction=0;yaw=orbitYaw=0;pitch=orbitPitch=.43;selection=[];pending=null;swimMotion=null;sliceMotion=null;
-    announce(game.level.opening);
+    announce(openingLine());
     update();
   }
   function koiPosition(now=performance.now()) {
@@ -1222,47 +2016,62 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
         Math.round(-dx*Math.sin(angle)+dz*Math.cos(angle)));
   }
   function swim(dx,dz) {
-    if(game.state.won||pending) return;
+    if(game.state.won||game.state.armed||pending) return;
     const from=koiPosition();
     const result=game.step(dx,dz,{projection:flat()});
-    if(!liveSession && (result==='swam'||result==='ate')) swimMotion={from,start:performance.now()};
-    if(result==='ate') cue('grow');
+    if(result==='swam'||result==='ate') swimMotion={from,start:performance.now()};
+    if(result==='ate') {
+      cue('grow');
+      if(game.state.eaten===1) shiftAt=performance.now();
+    }
     if(result==='victory') {
-      jumpAt=liveSession?-1000:performance.now();
+      clearedGates.add(game.level.key);
+      jumpAt=performance.now();
       cue('gate');
     }
     const copy={
-      'against-current':'The eddy pushes the other way. Follow its arrow or turn it in 3D.',
+      unfitted:'Fit the claw into the socket first.',
+      sealed:'The gate does not stir. It wants to be asked.',
+      'against-current':'The current pushes back. This pool lets go only the way its arrow points.',
       weak:'The gap needs a leap. Eat the gold fish to gain strength.',
-      blocked:'No water across that edge. Follow the pale links between pools.',
-      covered:'There is no water at this spot in the projection.',
-      'depth-blocked':'No water on this tier in that direction. Hold SHIFT to connect across heights.',
+      blocked:'Stone, not water. The pale links show where pools truly meet.',
+      covered:'From above, only stone lies here.',
+      'depth-blocked':'That water lies at another depth. Flatten the world to cross it.',
       edge:'You reached the edge.',
-
-      victory:game.level.victory
+      victory:canEnterTimeGate()?game.level.victory+' A gate through time opens behind you.':game.level.victory
     };
     const ledge=game.level.launch;
     const tile=game.state.koi;
     if(result==='swam'&&!flat()&&tile.x===ledge.x-1&&tile.z===ledge.z&&tile.y!==ledge.y) {
       announce('The next water tile is higher. Hold SHIFT to join the two edges.');
-    } else if(result==='ate') announce('The koi grew stronger. '+bridgeHint());
+    } else if(result==='ate') {
+      const firstGrowth=game.state.eaten===1 && game.level.story?.growth;
+      announce(firstGrowth?firstGrowth+' '+bridgeHint():'The koi grew stronger. '+bridgeHint());
+    }
     else if(copy[result]) announce(copy[result]);
     update();
+    if(result==='swam'&&game.level.fitTile) announce(mirrorHint());
     return result;
   }
   const keyMoves={ArrowUp:moves.up,ArrowDown:moves.down,ArrowLeft:moves.left,ArrowRight:moves.right,w:moves.up,s:moves.down,a:moves.left,d:moves.right};
   addEventListener('keydown',event=>{
-    if(liveSession) return;
     const key=event.key.toLowerCase();
     const movement=keyMoves[event.key]??keyMoves[key];
-    if(key==='shift'&&!event.repeat&&!locked) {
+    if(key==='shift'&&game.state.armed&&!game.state.struck) {
+      if(!event.repeat) strike();
+    } else if(key==='shift'&&!event.repeat&&!locked) {
       held=true;
       shutterChanged();
     } else if(key==='r') reset();
     else if(key==='escape') {
       cancelRoute();
       cancelDrag();
-      if(pending) cancelPlacement();
+      if(game.state.armed&&!game.state.won) {
+        game.state.armed=false;
+        selection=[];
+        announce('Strike cancelled. Read HIT to aim again.');
+        update();
+      } else if(pending) cancelPlacement();
       else {
         held=false;locked=false;selection=[];
         shutterChanged();
@@ -1295,13 +2104,13 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
   }
   function dropFish(hit) {
     if(!pending || !hit || !game.forge(pending.direction,pending.first,hit.x,hit.z)) {
-      announce('Choose a glowing middle-tier pool. You can try another tile or cancel.');
+      announce(game.level.fitTile?'Tap the glowing dark socket to plug in the claw.':'Choose a glowing middle-tier pool. You can try another tile or cancel.');
       return;
     }
     cue('drop');
     pending=null;
-    flash=liveSession?-1000:performance.now();
-    announce('The golden fish landed. Swim over to it.');
+    flash=performance.now();
+    announce(game.level.story?.placed||game.level.story?.drop||'The golden fish landed. Swim over to it.');
     update();
   }
   function handleFlatTap(x,y) {
@@ -1314,7 +2123,8 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     swimMotion=null;
     const connected=game.route(game.level.launch.x,game.level.launch.z);
     cue(connected?'bridge':'turn');
-    announce(connected?'The upper landing is connected. Open SHIFT and swim up.':'The tier turned. Look for a connection to the upper landing.');
+    announce(game.level.upper?(connected?'The currents link at last.':'The river shifts beneath the cube.'):connected?'The launch tile is now connected. Open SHIFT and swim along the route.'
+      :game.level.fitTile?'Keep turning ↻ until the arrow points at the gold takeoff tile.':'The tier turned. Look for a connection to the upper landing.');
     update();
   }
   function nudgeTier(turn) {
@@ -1335,7 +2145,7 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     drag=null;
   }
   function startSceneDrag(event) {
-    if(liveSession||event.button!==0||drag||game.state.won) return;
+    if(event.button!==0||drag||game.state.won) return;
     const x=event.clientX,y=event.clientY;
     cancelRoute();
     const glyph=event.target.closest('#letters button')?.textContent;
@@ -1384,7 +2194,6 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
       update();
     } else if(commit&&kind==='camera'&&Math.abs(offset)>25) turnView(Math.sign(offset));
     else if(commit&&flat()&&distance<9) handleFlatTap(event.clientX,event.clientY);
-
   }
   canvas.addEventListener('pointerup',event=>endDrag(event,true));
   for(const event of ['pointercancel','lostpointercapture']) canvas.addEventListener(event,ev=>endDrag(ev,false));
@@ -1398,73 +2207,31 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
   resize();
   const topHud=document.querySelector('.tl'), bottomHud=document.querySelector('.bc');
   const orbitSpeed=()=>w<=640?.022:.012;
-  const tiltedPitch=vertical=>clamp(orbitPitch-vertical*.012,.12,quarter);
+  const tiltedPitch=vertical=>clamp(orbitPitch-vertical*.012,canLookBeneath()?-quarter:.12,quarter);
   function frame(now) {
     const destination=flat()?1:0;
-    blend=(liveSession||reduced.matches)?destination:blend+(destination-blend)*.17;
+    blend=reduced.matches?destination:blend+(destination-blend)*.17;
     if(Math.abs(blend-destination)<.001) blend=destination;
     const orbit=drag?.kind==='camera'?drag:null;
     const heading=flat()?-direction*quarter-clamp((orbit?.offset??0)*.009,-quarter,quarter)
       :orbitYaw-(orbit?.offset??0)*orbitSpeed();
     const elevation=flat()?quarter:tiltedPitch(orbit?.vertical??0);
-    yaw=(liveSession||reduced.matches)?heading:yaw+(heading-yaw)*(orbit?1:.19);
-    pitch=(liveSession||reduced.matches)?elevation:pitch+(elevation-pitch)*(orbit?1:.19);
+    yaw=reduced.matches?heading:yaw+(heading-yaw)*(orbit?1:.19);
+    pitch=reduced.matches?elevation:pitch+(elevation-pitch)*(orbit?1:.19);
+    const te=game.state.struck?(reduced.matches?7:(now-struckAt)/1000):0, fade=te?1-clamp((te-3)/2,0,1):1;
+    river.style.opacity=te?clamp((te-3)/2,0,1):0;gorge.style.opacity=fade;letterLayer.style.opacity=fade;
+    if(game.level.upper&&canLookBeneath()&&!game.state.seen&&!flat()&&pitch<-.9&&!game.state.won) {
+      game.revealAncestor();announce('That crimson crescent... it was never a monster.');update();
+    }
     ({targets,blockFaces}=drawVoxelPond({
-      ctx,w,h,sceneTop:topHud.offsetTop+topHud.offsetHeight+8,sceneBottom:liveSession?h-16:bottomHud.offsetTop-8,
+      ctx,w,h,sceneTop:topHud.offsetTop+topHud.offsetHeight+8,sceneBottom:bottomHud.offsetTop-8,
       game,now,yaw,pitch,blend,isFlat:flat(),direction,turnAngle:sliceAngle(now),koi:koiPosition(now),
-      sprites,letterButtons,pending,gateReady,jumpAt,reducedMotion:reduced.matches
+      sprites,letterButtons,pending,gateReady,jumpAt,shiftAt,showUnderside:canLookBeneath(),reducedMotion:reduced.matches,fade,struck:game.state.struck,te
     }));
+    if(te) drawVoxelEnding(ctx,w,h,now,te,fade,reduced.matches);
+    if(te>6.5&&!ended) { ended=true;announce('No gates, no grids—only the endless river.'); }
     requestAnimationFrame(frame);
   }
-  const positionLabel=({x,y,z})=>[x,y,z].join(', ');
-  const replayControls=[letterLayer,document.querySelector('.bc'),document.getElementById('reset')];
-  createVoxelReplay({
-    getSteps:()=>game.level.solution,
-    reset,
-    enter() {
-      cancelRoute();
-      cancelDrag();
-      liveSession={game,direction,orbitYaw,orbitPitch,locked:flat(),pending,selection,copy:message.textContent};
-      game=createVoxelPond(game.level);
-      for(const control of replayControls) control.inert=true;
-      document.body.classList.add('replaying');
-    },
-    leave() {
-      ({game,direction,orbitYaw,orbitPitch,locked,pending,selection}=liveSession);
-      announce(liveSession.copy);
-      liveSession=null;
-      held=false;
-      previousFlat=locked;
-      flash=jumpAt=-1000;
-      swimMotion=sliceMotion=null;
-      for(const control of replayControls) control.inert=false;
-      document.body.classList.remove('replaying');
-      update();
-    },
-    execute(action,value) {
-      switch(action) {
-        case 'shutter': locked=value; shutterChanged(); break;
-        case 'camera': turnView(value); break;
-        case 'letter': selectLetter(value); break;
-        case 'drop': dropFish({x:value[0],z:value[1]}); break;
-        case 'swim': swim(...value); break;
-        case 'tier': turnTier(value); break;
-        default: throw new Error(`Unknown action: ${action}`);
-      }
-    },
-    inspect() {
-      const {koi,fish,eaten,won}=game.state;
-      const {launch}=game.level;
-      return {
-        mode:flat()?'2D':'3D',
-        word:game.projectedLetters(direction).map(slot=>slot.letter).join(''),
-        koi:positionLabel(koi), fish:fish.map(positionLabel), eaten, won,
-        selection:selection.map(slot=>slot.letter).join(''), placing:!!pending,
-        connected:!won && !!game.route(launch.x,launch.z),
-        atLaunch:positionLabel(koi)===positionLabel(launch)
-      };
-    }
-  });
   update();
   requestAnimationFrame(frame);
 })();

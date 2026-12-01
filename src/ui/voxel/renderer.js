@@ -8,6 +8,8 @@ function insidePolygon(x,y,points) {
 }
 const waterMaterial=['#278dd799','#1557a771','#186abb79','#77d1ff'];
 const materials={
+  mirror: ['#87c9e6a0','#1b4967a0','#366d8fa8','#b9efff'],
+  socket: ['#24465d','#101f37','#14324d','#ad8a58'],
   base:   ['#24324e','#111a32','#192541','#354469'],
   water:  waterMaterial,
   middle: ['#38bca182','#10796caa','#168a83aa','#9aeee0'],
@@ -17,7 +19,7 @@ const materials={
 };
 const cubeDepth=.90;
 function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,isFlat,
-    direction,turnAngle,koi,sprites,letterButtons,pending,gateReady,jumpAt,reducedMotion}) {
+    direction,turnAngle,koi,sprites,letterButtons,pending,gateReady,jumpAt,shiftAt,showUnderside,reducedMotion,fade=1,struck=false,te=0}) {
   const tier=game.level.turningTier;
   const a=yaw;
   const b=pitch;
@@ -63,7 +65,6 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
       return point;
     });
     const depth=projected.reduce((sum,p)=>sum+p.depth,0)/projected.length;
-    // A near wall becomes translucent where it would hide the swimming koi.
     const coversKoi=!isFlat&&!game.state.won&&depth>koiCenter.depth+.32 &&
       insidePolygon(koiCenter.x,koiCenter.y,projected);
     queue.push({depth,alpha:coversKoi?alpha*.25:alpha,hit:{...hit,points:projected},paint(){
@@ -85,7 +86,8 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     if(cLocal*p<-.005) face([point(-h,y,-h),point(h,y,-h),point(h,d,-h),point(-h,d,-h)],front,edge,hit);
     if(sLocal*p>.005) face([point(-h,y,-h),point(-h,y,h),point(-h,d,h),point(-h,d,-h)],left,edge,hit);
     if(sLocal*p<-.005) face([point(h,y,-h),point(h,y,h),point(h,d,h),point(h,d,-h)],left,edge,hit);
-    face([point(-h,y,-h),point(h,y,-h),point(h,y,h),point(-h,y,h)],top,edge,hit);
+    if(q<-.001) face([point(-h,d,h),point(h,d,h),point(h,d,-h),point(-h,d,-h)],left,edge,hit);
+    if(q>=-.001) face([point(-h,y,-h),point(h,y,-h),point(h,y,h),point(-h,y,h)],top,edge,hit);
   }
   function badge(label,x,y,z,offset=.025,size=1) {
     const point=project(x,y,z);
@@ -112,15 +114,28 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
       ctx.drawImage(image,point.x-width*.5,point.y-width*.5-lift,width,width);
     }});
   }
+  const assetContext={ctx,project,scale,isFlat,reducedMotion,phase:(now/1600)%1};
+  function asset(spec) {
+    const pieces=spec.type==='koi'||spec.type==='loong'
+      ? VoxelSpriteLibrary.emit(spec,assetContext)
+      : VoxelPropLibrary.emit(spec,assetContext);
+    if(spec.alphaMul!==undefined) pieces.forEach(p=>{p.alpha*=spec.alphaMul;});
+    queue.push(...pieces);
+  }
+  const {art={}}=game.level;
+  function koiAsset(x,y,z,grown,options={}) {
+    asset({type:'koi',kind:game.state.shifted?(art.shiftedKoi??2):grown?(art.grownKoi??1):(art.youngKoi??0),x,y,z,...options});
+  }
   ctx.clearRect(0,0,w,h);
   const readable=new Map(game.projectedLetters(direction).map(slot=>[slot.letter,slot]));
+  const reach=isFlat&&blend>.9&&!game.state.won?new Set(game.reachable().map(r=>r.x+','+r.z)):null;
   for(const [id,tile] of game.state.grid) {
     const [x,y,z]=id.split(',').map(Number);
     if(blend===1&&!tile.letter&&game.visibleTile(x,z)?.y!==y) continue;
     const top=yAt(y);
     const placed=position(x,y,z);
     let material=tile.type;
-    if(y===tier && tile.type==='water') material='middle';
+    if(y===tier && tile.type==='water') material=art.waterMaterial??'middle';
     if(pending && tile.type==='launch') material='water';
     alpha=1;
     if(tile.letter) {
@@ -137,16 +152,32 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     if(alpha>.005) cube(placed.x,top,placed.z,material,y===tier?turnAngle:0,{tier:y,x,z});
     offsetX=offsetY=0;
     if(tile.letter) continue;
-    if(tile.flow) {
-      const [dx,dz]=tile.flow;
-      const fx=dx*Math.cos(turnAngle)-dz*Math.sin(turnAngle);
-      const fz=dx*Math.sin(turnAngle)+dz*Math.cos(turnAngle);
-      const right=fx*c+fz*s, down=fz*c-fx*s;
-      const arrow=Math.abs(right)>Math.abs(down)?right>0?'→':'←':down>0?'↓':'↑';
-      badge(arrow,placed.x,top+.035,placed.z,.18,1.8);
-    }
-    if(material==='middle' && !tile.flow && blend<.3) {
-      badge('↻',placed.x,centerYFor(y)+.18,placed.z,.8,1.35);
+    const open=game.currentExit(x,y,z,isFlat);
+    const flow=open||(game.level.upper&&(tile.type==='water'||tile.type==='launch')&&tile.flow?tile.flow:null);
+    if(flow) {
+      const [dx,dz]=flow;
+      const angle=y===tier?turnAngle:0;
+      const fx=dx*Math.cos(angle)-dz*Math.sin(angle);
+      const fz=dx*Math.sin(angle)+dz*Math.cos(angle);
+      const start=project(placed.x+fx*.09,top+.035,placed.z+fz*.09);
+      const tip=project(placed.x+fx*.47,top+.035,placed.z+fz*.47);
+      const heading=Math.atan2(tip.y-start.y,tip.x-start.x);
+      const head=Math.max(4,scale*.13);
+      queue.push({depth:tip.depth+.22,alpha:open?1:.38,paint(){
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(start.x,start.y);ctx.lineTo(tip.x,tip.y);
+        ctx.strokeStyle='#1d678a';ctx.lineWidth=Math.max(5,scale*.17);ctx.stroke();
+        ctx.setLineDash([Math.max(3,scale*.10),Math.max(2,scale*.08)]);
+        ctx.lineDashOffset=reducedMotion?0:-now*.045;
+        ctx.strokeStyle='#b8f5ff';ctx.lineWidth=Math.max(2,scale*.055);ctx.stroke();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(tip.x,tip.y);
+        ctx.lineTo(tip.x-head*Math.cos(heading-.62),tip.y-head*Math.sin(heading-.62));
+        ctx.lineTo(tip.x-head*Math.cos(heading+.62),tip.y-head*Math.sin(heading+.62));
+        ctx.closePath();ctx.fillStyle='#ddfbff';ctx.fill();
+      }});
     }
     if(tile.type==='water' && game.visibleTile(x,z)?.y===y) {
       const surface=project(placed.x,top+.018,placed.z);
@@ -159,7 +190,16 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
         ctx.strokeStyle='#c2fbfa';ctx.lineWidth=1;ctx.stroke();
       }});
     }
+    if(tile.type==='socket') asset({type:'clawSocket',x:placed.x,y:top+.035,z:placed.z,sizeMul:.90,alpha:pending?1:.64});
+    if(tile.fitted) asset({type:'claw',variant:'broken',x:placed.x,y:top+.03,z:placed.z,sizeMul:.60,alpha:.85,depthBias:.1});
     if(tile.type==='launch'&&!pending) badge(leapArrow,x,top+.045,z,.15);
+    if(isFlat&&blend>.9&&tile.type==='launch'&&game.level.upper) {
+      const A=project(x,top,z),B=project(game.level.gate.x,yAt(game.level.gate.y),game.level.gate.z);
+      queue.push({depth:A.depth+.2,alpha:game.state.opened?.95:.4,paint(){
+        ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle='#ffd482';ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo((A.x+B.x)/2,(A.y+B.y)/2-scale*.8,B.x,B.y);ctx.stroke();ctx.restore();
+      }});
+    }
     if(tile.type==='gate') {
       if(gateReady) {
         const point=project(x,centerYFor(y),z);
@@ -169,7 +209,7 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
           ctx.fillStyle=glow;ctx.fillRect(point.x-scale,point.y-scale,scale*2,scale*2);
         }});
       }
-      sprite('gate',x,centerYFor(y),z,1.08,.56);
+      asset({type:'gate',x,y:centerYFor(y),z,ready:gateReady,sizeMul:1.08,depthBias:.56});
     }
     if(isFlat&&game.visibleTile(x,z)?.y===y) {
       const point=project(placed.x,top,placed.z);
@@ -189,6 +229,28 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
           }});
         }
       }
+      if(reach?.has(x+','+z)&&!pending&&tile.type!=='gate') {
+        const gold=tile.type==='launch';
+        queue.push({depth:point.depth+.05,alpha:.9,paint(){
+          ctx.beginPath();
+          points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+          ctx.closePath();
+          ctx.fillStyle=gold?'#ffd48238':'#5ce1e62e';ctx.fill();
+          ctx.strokeStyle=gold?'#ffd482':'#5ce1e6aa';ctx.lineWidth=1.5;ctx.stroke();
+        }});
+      }
+      const boarding=game.level.fitTile&&game.state.fitted&&!game.state.won&&!pending&&!gateReady &&
+        game.state.koi.y!==tier&&tile.type==='water'&&y===tier&&!!game.route(x,z);
+      const ledge=game.level.fitTile&&tile.type==='launch'&&gateReady;
+      if((boarding||ledge)&&blend>.9) {
+        queue.push({depth:point.depth+.07,alpha:.94,paint(){
+          ctx.beginPath();
+          points.forEach((corner,index)=>index?ctx.lineTo(corner.x,corner.y):ctx.moveTo(corner.x,corner.y));
+          ctx.closePath();
+          ctx.fillStyle=ledge?'#dca74148':'#187eaa50';ctx.fill();
+          ctx.strokeStyle=ledge?'#ffd482':'#98ebff';ctx.lineWidth=2;ctx.stroke();
+        }});
+      }
       if(pending&&blend>.9&&game.landing(x,z)) {
         queue.push({depth:point.depth+.06,alpha:.86,paint(){
           ctx.beginPath();
@@ -202,18 +264,18 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
   }
   const {fish,eaten}=game.state;
   const grown=eaten||game.level.startsGrown;
-  alpha=1;
   if(game.state.won) {
     const {launch,gate}=game.level;
     const t=reducedMotion?1:Math.min(1,(now-jumpAt)/510);
     const y=centerYFor(launch.y+(gate.y-launch.y)*t);
-    sprite('grown',launch.x+(gate.x-launch.x)*t,y,launch.z+(gate.z-launch.z)*t,1.05+Math.sin(t*Math.PI)*.22,1.2,Math.sin(t*Math.PI)*scale*.85);
+    const arc=Math.sin(t*Math.PI);
+    if(!struck&&(t<1||!game.level.upper)) koiAsset(launch.x+(gate.x-launch.x)*t,y,launch.z+(gate.z-launch.z)*t,true,
+      {sizeMul:1.05+arc*.22,depthBias:1.2,lift:arc*scale*.85});
+    else if(!struck) asset({type:'loong',state:4,x:gate.x,y:centerYFor(gate.y)+.25,z:gate.z,sizeMul:.8,depthBias:1.2,lift:reducedMotion?0:Math.sin(now*.003)*4});
   } else {
-    alpha=1;
-    sprite(grown?'grown':'koi',koiXZ.x,centerYFor(koi.y),koiXZ.z,grown?.97:.87,.38);
+    koiAsset(koiXZ.x,centerYFor(koi.y),koiXZ.z,grown,{sizeMul:grown?.97:.87,depthBias:.38});
   }
   for(const minnow of fish) {
-    alpha=1;
     const placed=position(minnow.x,minnow.y,minnow.z);
     if(isFlat) {
       const point=project(placed.x,centerYFor(minnow.y),placed.z);
@@ -226,13 +288,115 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     }
     sprite('goldFish',placed.x,centerYFor(minnow.y),placed.z,.68,.38);
   }
+  for(const decoration of art.props??[]) {
+    if(decoration.hideFlat&&isFlat) continue;
+    const {x,y,z}=decoration;
+    const pos=position(x,y,z);
+    if(decoration.type==='torrent') {
+      const torrentAlpha = game.level.fitTile && !game.state.fitted ? 0.35 : 0.95;
+      asset({...decoration,...pos,y:centerYFor(y),alpha:torrentAlpha});
+    } else {
+      asset({...decoration,...pos,y:centerYFor(y),alphaMul:decoration.type==='pearl'&&struck?Math.max(.15,1-(te-1)*.5):1});
+    }
+  }
+  if(art.reflection) {
+    const {x,y,z,width,length,state,shiftedState}=art.reflection;
+    const corners=[
+      project(x+width/2,yAt(y),z+length/2),project(x-width/2,yAt(y),z+length/2),
+      project(x-width/2,yAt(y),z-length/2),project(x+width/2,yAt(y),z-length/2)
+    ];
+    const visibility=Math.max(0,Math.min(1,(Math.abs(c)-.08)/.55));
+    const rearInset=Math.max(0,Math.min(1,(-c-.55)/.3))*(1-blend);
+    function mirrorPanel(points,depth,opacity) {
+      if(opacity<.001) return;
+      const [origin,right,,down]=points;
+      queue.push({depth,alpha:opacity,paint(){
+        ctx.save();
+        ctx.beginPath();
+        points.forEach((point,index)=>index?ctx.lineTo(point.x,point.y):ctx.moveTo(point.x,point.y));
+        ctx.closePath();
+        ctx.fillStyle='#15394b';
+        ctx.fill();
+        ctx.strokeStyle='#7ed6e0';
+        ctx.lineWidth=1.5;
+        ctx.stroke();
+        ctx.clip();
+        ctx.transform(right.x-origin.x,right.y-origin.y,down.x-origin.x,down.y-origin.y,origin.x,origin.y);
+        ctx.fillStyle='#225269';
+        ctx.fillRect(.025,.075,.95,.85);
+        if(visibility>.001) {
+          const image=VoxelSpriteLibrary.renderLoongOffscreen(game.state.shifted?shiftedState:state,
+            reducedMotion?1:.6+.4*Math.sin(assetContext.phase*Math.PI*2));
+          ctx.imageSmoothingEnabled=false;
+          ctx.globalAlpha=opacity*visibility*.76;
+          if(c>0) {
+            ctx.translate(1,0);
+            ctx.scale(-1,1);
+          }
+          ctx.drawImage(image,.055,.10,.89,.8);
+        }
+        ctx.restore();
+      }});
+    }
+    mirrorPanel(corners,project(x,yAt(y),z).depth+.055,1-rearInset);
+    if(rearInset>.001) {
+      const halfWidth=width*scale/2;
+      const top=sceneTop+6;
+      const bottom=top+scale*.65;
+      mirrorPanel([
+        {x:centerX-halfWidth,y:top},{x:centerX+halfWidth,y:top},
+        {x:centerX+halfWidth,y:bottom},{x:centerX-halfWidth,y:bottom}
+      ],Infinity,rearInset);
+    }
+  }
+  if(showUnderside && art.underside && !isFlat && pitch<-.55) {
+    const st=game.state, jade=st.struck&&te>1.5;
+    const ash=st.won&&!st.struck?Math.max(0,1-(now-jumpAt-700)/2500):jade?Math.max(.4,1-(te-1.5)*.3):1;
+    asset({...art.underside,state:jade?3:art.underside.state,alphaMul:ash,drained:!!eaten});
+    if(art.beam&&ash>0&&(!st.struck||te<1.2)) {
+      const A=project(...art.beam.from),B=project(...art.beam.to);
+      A.x-=scale*1.75*(art.underside.sizeMul??1);
+      const cut=st.struck?Math.min(1,te/1.2):0;
+      queue.push({depth:A.depth+.2,alpha:ash,paint(){
+        ctx.save();ctx.lineCap='round';ctx.shadowColor='#ffcf5c';ctx.shadowBlur=14;
+        ctx.strokeStyle='#ffd45c';ctx.lineWidth=Math.max(4,scale*.14);
+        ctx.setLineDash([scale*.3,scale*.12]);ctx.lineDashOffset=-now*.05*(st.struck?-1:1);
+        ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(A.x+(B.x-A.x)*(1-cut*.7),A.y+(B.y-A.y)*(1-cut*.7));ctx.stroke();
+        ctx.restore();
+      }});
+    }
+  }
+  if(art.growthProp && now-shiftAt<1150) {
+    const progress=reducedMotion?1:Math.min(1,(now-shiftAt)/1150);
+    asset({...art.growthProp,x:koiXZ.x,y:centerYFor(koi.y)+.65*(1-progress),z:koiXZ.z,
+      lift:scale*.5*(1-progress),alpha:1-progress*.55});
+  }
   targets.sort((a,b)=>a.depth-b.depth);
   queue.sort((a,b)=>a.depth-b.depth);
   const blockFaces=isFlat?[]:queue.filter(item=>item.hit).map(item=>item.hit);
   queue.forEach(item=>{
-    ctx.globalAlpha=item.alpha;
+    ctx.globalAlpha=item.alpha*fade;
     item.paint();
   });
   ctx.globalAlpha=1;
   return {targets,blockFaces};
+}
+
+function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
+  if(te>1.5&&fade>0) {
+    const u=Math.min(w,h)*.09;
+    ctx.save();ctx.globalAlpha=Math.min(1,(te-1.5)/1.2)*fade;ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2.5;
+    for(const line of [[[-5,-.5],[-2,-.2],[0,.6],[2.5,.2],[5,1.2]],[[-.8,-4],[-.2,-1.5],[.7,0],[0,1.8],[.5,4]]]) {
+      ctx.beginPath();line.forEach(([a,b],i)=>i?ctx.lineTo(w/2+a*u,h*.5+b*u):ctx.moveTo(w/2+a*u,h*.5+b*u));ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if(te>5) {
+    const t=te-5,S=Math.min(w*.125,h*.16),bx=Math.min(w*.38,w*.22+t*w*.03),by=h*.5+(reducedMotion?0:Math.sin(t*1.6)*h*.03);
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(VoxelSpriteLibrary.renderKoiOffscreen(3,1),bx+S*2,by+S*.2,S,S);
+    ctx.scale(-1,1);
+    ctx.drawImage(VoxelSpriteLibrary.renderLoongOffscreen(3,reducedMotion?1:.6+.4*Math.sin(now/1600*6.28)),-(bx+S*4.5),by-S*1.1,S*5,S);
+    ctx.restore();
+  }
 }

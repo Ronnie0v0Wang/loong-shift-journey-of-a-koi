@@ -10,7 +10,11 @@ function createVoxelPond(level) {
     for(let x=0;x<size;x++) for(let z=0;z<size;z++) grid.set(key(x,0,z),{type:'base'});
     for(const [x,y,z,type,flow] of level.fixedTiles) grid.set(key(x,y,z),{type,flow});
     for(const [x,y,z,letter] of level.letters) grid.set(key(x,y,z),{type:'letter',letter});
-    state={grid,koi:{...level.start},fish:[],eaten:0,forged:false,won:false};
+    if(level.fitTile) {
+      const [x,y,z,flow]=level.fitTile;
+      grid.set(key(x,y,z),{type:'socket',flow});
+    }
+    state={grid,koi:{...level.start},fish:[],eaten:0,forged:false,shifted:false,fitted:false,won:false,seen:false,armed:false,struck:false,opened:false};
   }
   const inRange=n=>Number.isInteger(n) && n>=0 && n<size;
   function surface(x,z) {
@@ -60,6 +64,12 @@ function createVoxelPond(level) {
     const source=projection?surface(x,z):state.grid.get(key(x,y,z));
     return !source?.flow || (dx===source.flow[0] && dz===source.flow[1]);
   }
+  function currentExit(x,y,z,projection) {
+    const source=projection?projectedWater(x,z):state.grid.get(key(x,y,z));
+    if(!source?.flow||!waterTypes.has(source.type)) return null;
+    const [dx,dz]=source.flow;
+    return nextWater(x+dx,z+dz,y,projection)?source.flow:null;
+  }
   function route(tx,tz) {
     if(!canSwim() || !inRange(tx) || !inRange(tz)) return null;
     if(tx===level.gate.x && tz===level.gate.z && same(state.koi,level.launch)) return [level.leap];
@@ -80,18 +90,37 @@ function createVoxelPond(level) {
     }
     return null;
   }
+  function reachable() {
+    if(!canSwim()) return [];
+    const {x,y,z}=state.koi, seen=new Map([[key(x,y,z),{x,z}]]), queue=[[x,y,z]];
+    for(const [sx,sy,sz] of queue) for(const [dx,dz] of directions) {
+      if(!allowsExit(sx,sy,sz,dx,dz,true)) continue;
+      const nx=sx+dx,nz=sz+dz,tile=nextWater(nx,nz,sy,true);
+      if(!tile||seen.has(key(nx,tile.y,nz))) continue;
+      seen.set(key(nx,tile.y,nz),{x:nx,z:nz});
+      queue.push([nx,tile.y,nz]);
+    }
+    return [...seen.values()];
+  }
   function landing(x,z) {
     const tile=surface(x,z);
+    if(level.fitTile) return !state.fitted&&!state.won&&tile?.type==='socket'?tile:null;
     if(!state.won && tile?.type==='water' && tile.y===turningTier &&
         !state.fish.some(fish=>same(fish,tile)) &&
         (state.koi.x!==x||state.koi.z!==z) && route(x,z)) return tile;
     return null;
   }
   function forge(direction,first,x,z) {
-    if(!reads(direction,'FISH',first)) return false;
+    if(!reads(direction,level.word??'FISH',first)) return false;
+    if(level.wordDirection!==undefined && ((direction%4)+4)%4!==level.wordDirection) return false;
     const tile=landing(x,z);
     if(!tile) return false;
     state.forged=true;
+    if(level.fitTile) {
+      state.fitted=true;
+      state.grid.set(key(tile.x,tile.y,tile.z),{type:'water',flow:tile.flow,fitted:true});
+      return true;
+    }
     state.fish.push({x,y:tile.y,z,gold:true});
     return true;
   }
@@ -119,12 +148,39 @@ function createVoxelPond(level) {
     state.fish=state.fish.map(fish=>fish.y===y ? turnPosition(fish) : fish);
     return true;
   }
+  function revealAncestor() {
+    if(!level.upper||state.won||state.seen) return false;
+    state.seen=true;
+    return true;
+  }
+  function castUpperWord(direction,word,first,canInvestigate) {
+    const rule=level.words?.find(entry=>entry.w===word);
+    if(!rule||state.won||state.armed) return null;
+    if(((direction%4)+4)%4!==rule.dir||!reads(direction,word,first)) return 'wrong-face';
+    if(word==='SHIFT') {
+      if(state.opened) return 'already-open';
+      state.opened=true;
+      return 'opened';
+    }
+    if(!canInvestigate) return 'return-first';
+    if(!state.seen) return 'look-beneath';
+    state.armed=true;
+    return 'armed';
+  }
+  function strikeBeam() {
+    if(!level.upper||!state.armed||state.won) return false;
+    state.struck=true;
+    state.won=true;
+    return true;
+  }
   function step(dx,dz,{ projection=true }={}) {
     if(state.won) return 'won';
     if(!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1) return 'invalid';
     if(projection&&!canSwim()) return 'covered';
     const {x,y,z}=state.koi;
     if(same(state.koi,level.launch) && dx===level.leap[0] && dz===level.leap[1]) {
+      if(level.fitTile&&!state.fitted) return 'unfitted';
+      if(level.sealed&&!state.opened) return 'sealed';
       if(!state.eaten&&!level.startsGrown) return 'weak';
       state.koi={...level.gate};
       state.won=true;
@@ -143,5 +199,5 @@ function createVoxelPond(level) {
     return 'ate';
   }
   reset();
-  return { size, level, get state(){return state;}, reset, visibleTile:surface, projectedWater, allowsExit, canSwim, projectedLetters, reads, landing, forge, rotateTier, step, route };
+  return { size, level, get state(){return state;}, reachable, reset, revealAncestor, castUpperWord, strikeBeam, visibleTile:surface, projectedWater, currentExit, allowsExit, canSwim, projectedLetters, reads, landing, forge, rotateTier, step, route };
 }

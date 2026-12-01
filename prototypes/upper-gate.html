@@ -1,0 +1,2240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koi Shift — Loong Gates</title>
+<style>
+*{box-sizing:border-box;user-select:none;margin:0;padding:0}
+body{overflow:hidden;background:radial-gradient(circle at 46% 45%,#16233b,#101b30 50%,#0b1220);font-family:system-ui,-apple-system,sans-serif;color:#edf3fc}
+canvas{display:block;width:100vw;height:100dvh;cursor:grab;touch-action:none}
+body.flat canvas{cursor:crosshair}
+.hud{position:fixed;background:rgba(11,18,32,.84);backdrop-filter:blur(12px);border:1px solid rgba(148,179,230,.22);border-radius:14px;padding:11px 13px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.tl{top:14px;left:14px;max-width:min(340px,calc(100vw - 130px))}
+.bc{bottom:14px;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:calc(100vw - 24px)}
+h1{font-size:13px;letter-spacing:.06em;color:#fff2be;margin-bottom:5px}
+.row{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15)}
+.gold{background:rgba(255,207,92,.24);border-color:#ffcf5c;color:#fff2be}
+p{font-size:11.5px;color:#cbd7ec;margin-top:6px;line-height:1.35}
+button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#edf3fc;padding:5px 8px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;min-height:32px}
+button:hover,button:focus-visible{border-color:#5ce1e6;background:rgba(92,225,230,.2)}
+.sh{padding:8px 15px;font-size:12px;border-color:rgba(255,207,92,.6);color:#fff2be;touch-action:none}
+.sh.on{background:linear-gradient(135deg,#ffcf5c,#e59824);color:#161003;border-color:#fff}
+.tip{font-size:10px;color:#93a7c8;margin-top:4px}
+#swim:not([hidden]){display:grid;grid-template-columns:repeat(4,44px);gap:4px;justify-content:center;margin-top:6px}
+#swim button{min-height:36px;font-size:16px}
+@media (max-width:600px){
+  .sh{min-height:44px}
+  .bc{bottom:8px}
+}
+
+body{background:radial-gradient(ellipse at 50% 46%,#162842 0,#0e172b 50%,#080d19 100%)}
+.hud{background:rgba(10,16,30,.90);border-color:#314261}
+.tl{max-width:min(360px,calc(100vw - 16px))}
+.tl .row{justify-content:space-between}
+#message{font-size:14px;color:#e5edf9}
+#camera{display:inline-flex;margin-left:4px}
+#camera[hidden]{display:none}
+#camera button{min-width:36px;font-size:17px}
+#letters{position:fixed;inset:0;pointer-events:none}
+#letters button{position:absolute;top:0;left:0;pointer-events:auto;
+  width:clamp(28px,5vw,41px);height:clamp(28px,5vw,41px);min-height:0;
+  border:1px solid #edcd82;border-radius:50%;background:#192033;color:#fff4d2;
+  padding:0;font:900 clamp(15px,3vw,23px)/1 system-ui}
+#letters button[aria-pressed=true],#letters button.traced{background:#ffdf91;color:#172135}
+#letters button:disabled{pointer-events:none;opacity:1}
+@media (max-width:640px){
+ .tl{inset:8px 8px auto;max-width:none}
+ #swim button,#camera button{min-height:42px}
+}
+#letters button:focus-visible { outline:2px solid #5ce1e6; outline-offset:3px; }
+body.flat #letters button{background:transparent;border:0;border-radius:0;color:#33281f}
+body.flat #letters button[aria-pressed=true],body.flat #letters button.traced{color:#fff;text-shadow:0 1px 5px #543106;background:#6c450c80}
+#carried-fish{position:fixed;left:0;top:0;width:36px;height:36px;pointer-events:none;z-index:10;filter:drop-shadow(0 1px 4px #331e09)}
+#cancel-placement { margin-top:5px; }
+#swim button.gate-direction { color:#fff2be; border-color:#ffcf5c; }
+@media (max-width:640px) {
+  #cancel-placement { min-height:40px; }
+}
+#letters button{touch-action:none}
+.gorge{position:fixed;inset:0;pointer-events:none;background:
+  radial-gradient(circle at 79% 18%,#f6dfb880 0 1.65vmin,#b4caca19 1.8vmin,transparent 9vmin),
+  radial-gradient(ellipse at 74% 40%,#41677648,transparent 54%)}
+.gorge::before,.gorge::after{content:'';position:absolute;inset:18% 0 0;background:linear-gradient(#35516791,#0e2732b0);clip-path:polygon(0 19%,8% 30%,13% 27%,23% 46%,29% 42%,37% 56%,51% 66%,65% 52%,74% 48%,82% 30%,90% 35%,100% 11%,100% 100%,0 100%)}
+.gorge::after{inset:36% 0 0;background:linear-gradient(#142e40,#081322);clip-path:polygon(0 12%,12% 25%,20% 27%,31% 49%,43% 62%,56% 61%,70% 54%,81% 32%,91% 25%,100% 8%,100% 100%,0 100%)}
+canvas{position:relative}
+body.crossed .bc{border-color:#ad915b;color:#ffe8b0}
+body.crossed .bc .tip{color:inherit;font-size:15px;letter-spacing:.08em}
+#sound[aria-pressed=true]{color:#a7e7d8}
+#river{position:fixed;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(100deg,#fff0 0 38px,#8fe3f033 38px 40px,#fff0 40px 90px),linear-gradient(#0f3b57,#0a2a44);background-size:200px 100%,100% 100%;animation:flow 6s linear infinite}
+@keyframes flow{to{background-position:200px 0,0 0}}
+#strike{border-color:#ffcf5c;background:linear-gradient(135deg,#ffcf5c,#e59824);color:#161003;padding:8px 15px;font-size:12px}
+#turn-tier{color:#c3fff4;background:#164e48;border-color:#76dcca}
+@media (prefers-reduced-motion: reduce){#river{animation:none}}
+</style>
+</head>
+<body data-stage="upper">
+<div class="gorge" aria-hidden="true"></div>
+<div id="river" aria-hidden="true"></div>
+<canvas id="scene" aria-label="Voxel pond"></canvas>
+<div id="letters" aria-label="Letter cubes"></div>
+<section class="hud tl" aria-label="Level status">
+  <h1 id="chapter-title"></h1>
+  <div class="row"><span id="size" class="tag">Young Koi</span><div><button id="sound" type="button" aria-label="Game sound"></button> <button id="reset" type="button">Reset</button></div></div>
+  <p id="message" role="status"></p>
+</section>
+<section class="hud bc" aria-label="Shutter and movement controls">
+  <button id="time-gate" type="button" class="sh" hidden>Enter the Time Gate</button>
+  <button id="next-stage" type="button" hidden></button>
+  <button id="strike" type="button" class="sh" hidden>PRESS [SHIFT] TO STRIKE</button>
+  <button id="shutter" class="sh" type="button" aria-pressed="false">HOLD [SHIFT] FOR 2D SHUTTER</button>
+  <div id="camera" class="row" aria-label="Turn the view">
+    <button id="turn-left" type="button" aria-label="Turn view counterclockwise">↺</button>
+    <button id="turn-right" type="button" aria-label="Turn view clockwise">↻</button>
+  </div>
+  <span id="word-goal" class="tag" hidden>Spell F-I-T</span>
+  <button id="underside" type="button" aria-pressed="false" hidden>Look beneath</button>
+  <button id="turn-tier" type="button" aria-label="Turn teal water tier clockwise">↻ Teal tier</button>
+  <p id="tip" class="tip"></p>
+  <button id="cancel-placement" type="button" hidden>Cancel placement</button>
+  <div id="swim"><button type="button" data-dir="up" aria-label="Swim up">↑</button><button type="button" data-dir="left" aria-label="Swim left">←</button><button type="button" data-dir="down" aria-label="Swim down">↓</button><button type="button" data-dir="right" aria-label="Swim right">→</button></div>
+</section>
+<script>
+// assets/sprites.js
+// A sprite receives a piece and presentation context and returns SVG markup.
+const SpriteCatalog = (() => {
+  function getKoiSVG(sizeLv = 1, goldLv = 0, facing = 'R', isLoong = false) {
+    // Body scale changes are intentionally obvious at a glance.
+    // Lv.1 -> Lv.2 is a large visible jump because Spring only needs one fish.
+    const sizeScales = [0.68, 0.88, 1.04, 1.16];
+    const scale = sizeScales[Math.max(0, Math.min(4, sizeLv) - 1)];
+    const flip = facing === 'L' ? 'scale(-1, 1)' : '';
+    const rot = facing === 'D' ? 'rotate(90)' : facing === 'U' ? 'rotate(-90)' : '';
+    const bodyMain = isLoong || goldLv >= 2 ? '#facc15' : goldLv === 1 ? '#fb923c' : '#ef4444';
+    const bodyShade = isLoong || goldLv >= 2 ? '#ca8a04' : goldLv === 1 ? '#ea580c' : '#b91c1c';
+    const belly = isLoong || goldLv >= 1 ? '#fef9c3' : '#fecaca';
+
+    if (isLoong) {
+      return `
+        <svg viewBox="0 0 24 24" class="w-full h-full p-0.5 overflow-visible" shape-rendering="crispEdges">
+          <g transform="translate(12,12) scale(${scale}) ${flip} ${rot} translate(-12,-12)">
+            <rect x="11" y="1" width="4" height="4" fill="#dc2626"/>
+            <rect x="13" y="0" width="2" height="1" fill="#fde047"/>
+            <rect x="8" y="2" width="2" height="3" fill="#fef08a"/>
+            <rect x="16" y="2" width="2" height="3" fill="#fef08a"/>
+            <rect x="3" y="10" width="4" height="4" fill="#facc15" class="koi-tail"/>
+            <rect x="6" y="7" width="12" height="10" fill="#facc15"/>
+            <rect x="8" y="13" width="9" height="4" fill="#fef9c3"/>
+            <rect x="13" y="8" width="3" height="3" fill="#ffffff"/>
+            <rect x="14" y="9" width="1" height="1" fill="#0f172a"/>
+            <rect x="17" y="8" width="3" height="3" fill="#ffffff"/>
+            <rect x="17" y="9" width="1" height="1" fill="#0f172a"/>
+            <rect x="19" y="12" width="3" height="2" fill="#ea580c"/>
+          </g>
+        </svg>`;
+    }
+
+    return `
+      <svg viewBox="0 0 24 24" class="w-full h-full p-0.5 overflow-visible" shape-rendering="crispEdges">
+        <g transform="translate(12,12) scale(${scale}) ${flip} ${rot} translate(-12,-12)">
+          <!-- Fez Red Hat -->
+          <rect x="11" y="2" width="4" height="4" fill="#dc2626"/>
+          <rect x="13" y="1" width="2" height="1" fill="#facc15"/>
+          <!-- Wagging Tail -->
+          <g class="koi-tail">
+            <rect x="2" y="8" width="5" height="8" fill="${bodyShade}"/>
+            <rect x="1" y="7" width="2" height="3" fill="${belly}"/>
+            <rect x="1" y="14" width="2" height="3" fill="${belly}"/>
+          </g>
+          <!-- Chubby Koi Body -->
+          <rect x="6" y="6" width="13" height="12" fill="${bodyMain}"/>
+          <rect x="8" y="14" width="10" height="4" fill="${belly}"/>
+          <rect x="10" y="5" width="5" height="2" fill="${bodyShade}"/>
+          <!-- Derpy Cross-Eyes -->
+          <rect x="13" y="8" width="3" height="3" fill="#ffffff"/>
+          <rect x="15" y="9" width="1" height="1" fill="#0f172a"/>
+          <rect x="17" y="8" width="3" height="3" fill="#ffffff"/>
+          <rect x="17" y="9" width="1" height="1" fill="#0f172a"/>
+          <!-- Goofy Whiskers -->
+          <rect x="19" y="13" width="3" height="1" fill="#f59e0b"/>
+          <rect x="19" y="15" width="2" height="1" fill="#f59e0b"/>
+        </g>
+      </svg>`;
+  }
+
+  const sprites = {
+    koi(entity, opts) {
+      return getKoiSVG(entity.size || 1, entity.gold || 0, entity.dir || 'R', !!entity.loong);
+    },
+    boulder(entity, opts) {
+      return `
+        <svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges">
+          <rect x="5" y="6" width="14" height="13" fill="#64748b"/>
+          <rect x="7" y="4" width="10" height="2" fill="#94a3b8"/>
+          <rect x="6" y="7" width="6" height="4" fill="#cbd5e1"/>
+          <rect x="5" y="16" width="14" height="3" fill="#334155"/>
+        </svg>`;
+    },
+    lotus(entity, opts) {
+      return `
+        <svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges">
+          <rect x="5" y="13" width="14" height="5" fill="#16a34a"/>
+          <rect x="9" y="7" width="6" height="6" fill="#f472b6"/>
+          <rect x="7" y="9" width="10" height="4" fill="#fbcfe8"/>
+          <rect x="11" y="9" width="2" height="2" fill="#facc15"/>
+        </svg>`;
+    },
+    bait(entity, opts) {
+      return `
+        <svg viewBox="0 0 24 24" class="bait-sprite w-full h-full p-0.5" shape-rendering="crispEdges">
+          <rect x="2" y="10" width="5" height="5" fill="#0284c7"/>
+          <rect x="5" y="8" width="13" height="10" fill="#7dd3fc"/>
+          <rect x="8" y="6" width="8" height="2" fill="#bae6fd"/>
+          <rect x="7" y="10" width="3" height="3" fill="#e0f2fe"/>
+          <rect x="15" y="10" width="2" height="2" fill="#0f172a"/>
+          <rect x="18" y="11" width="4" height="4" fill="#38bdf8"/>
+          <rect x="10" y="18" width="5" height="2" fill="#38bdf8"/>
+        </svg>`;
+    },
+    jar(entity, opts) {
+      return `
+        <svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges">
+          <rect x="8" y="4" width="8" height="2" fill="#b45309"/>
+          <rect x="6" y="6" width="12" height="13" fill="#d97706"/>
+          <rect x="8" y="9" width="8" height="6" fill="#facc15"/>
+          <text x="12" y="14" text-anchor="middle" font-size="6" font-weight="bold" fill="#78350f">×${entity.drops || 1}</text>
+        </svg>`;
+    },
+    paint(entity, opts) {
+      return `
+        <div class="relative w-full h-full flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges">
+            <rect x="4" y="7" width="16" height="11" fill="#facc15"/>
+            <rect x="6" y="5" width="12" height="14" fill="#fde047"/>
+            <rect x="8" y="8" width="4" height="3" fill="#fef9c3"/>
+          </svg>
+          <span class="absolute bottom-0.5 right-0.5 bg-slate-900 text-amber-300 text-[8px] font-black px-1 rounded">🎨×${entity.drops || 1}</span>
+        </div>`;
+    },
+    pearl(entity, opts) {
+      const outline = entity.gold ? '#925414' : '#4f617f';
+      const fill = entity.gold ? '#facc15' : '#d8dce9';
+      const shine = entity.gold ? '#fff7c1' : '#fff';
+      return `
+        <svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges">
+          <path d="M9 4h6v2h3v2h2v8h-2v2h-3v2H9v-2H6v-2H4V8h2V6h3z" fill="${outline}"/>
+          <path d="M9 6h6v2h3v8h-3v2H9v-2H6V8h3z" fill="${fill}"/>
+          <path d="M8 9h2V7h4v2h-3v3H8z" fill="${shine}"/>
+        </svg>`;
+    },
+    pearlL(entity, opts) {
+      return `
+        <svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges">
+          <rect x="11" y="5" width="8" height="14" fill="#475569"/>
+          <rect x="9" y="7" width="10" height="10" fill="#475569"/>
+          <rect x="12" y="7" width="3" height="4" fill="#94a3b8"/>
+        </svg>`;
+    },
+    pearlR(entity, opts) {
+      return `
+        <svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges">
+          <rect x="5" y="5" width="8" height="14" fill="#475569"/>
+          <rect x="5" y="7" width="10" height="10" fill="#475569"/>
+        </svg>`;
+    },
+    gateLoong(entity, opts) {
+      return `<div class="relative w-full h-full">${getKoiSVG(entity.size || 3, entity.gold || 2, entity.dir || 'D', true)}<span class="absolute bottom-0 right-0 text-[8px]">💤</span></div>`;
+    },
+    snake(entity, opts) {
+      return `<svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges"><path d="M4 17h5v-3h4v-3h5V8h3v5h-4v3h-5v3H6z" fill="#16a34a"/><rect x="15" y="4" width="6" height="4" fill="#dc2626"/><rect x="17" y="3" width="3" height="1" fill="#facc15"/><rect x="19" y="9" width="2" height="2" fill="#fff"/><rect x="20" y="10" width="1" height="1" fill="#0f172a"/></svg>`;
+    },
+    loongPearl(entity, opts) {
+      return `<svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges"><rect x="7" y="4" width="10" height="16" fill="#facc15"/><rect x="4" y="7" width="16" height="10" fill="#fde047"/><rect x="8" y="7" width="4" height="4" fill="#fff7ae"/><rect x="17" y="3" width="2" height="2" fill="#fff"/></svg>`;
+    },
+    gate(entity, opts) {
+      return `<svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges"><rect x="3" y="3" width="18" height="3" fill="#7c2d12"/><rect x="5" y="6" width="3" height="14" fill="#b45309"/><rect x="16" y="6" width="3" height="14" fill="#b45309"/><rect x="8" y="8" width="8" height="12" fill="#fef3c7"/><rect x="10" y="10" width="4" height="10" fill="#f59e0b"/><rect x="10" y="2" width="4" height="2" fill="#facc15"/></svg>`;
+    },
+    sundial(entity, opts) {
+      const rotMap = { E: 0, S: 90, W: 180, N: 270 };
+      const deg = rotMap[entity.facing || 'E'] || 0;
+      return `
+        <svg viewBox="0 0 24 24" class="w-full h-full p-1" shape-rendering="crispEdges">
+          <path d="M6 3h12l3 3v12l-3 3H6l-3-3V6z" fill="#fff2b8" stroke="#3b2a35"/>
+          <path d="M12 5v2m0 10v2M5 12h2m10 0h2" stroke="#684955"/>
+          <g transform="rotate(${deg} 12 12)">
+            <path d="M6 12h11M14 8l5 4-5 4" fill="none" stroke="#8c2541" stroke-width="2"/>
+          </g>
+          <circle cx="12" cy="12" r="1.3" fill="#35223a"/>
+        </svg>`;
+    },
+  };
+
+  function render(piece, context = {}) {
+    const key = piece?.sprite ?? piece?.type;
+    return Object.hasOwn(sprites, key) ? sprites[key](piece, context) : '';
+  }
+
+  return { render, has: type => Object.hasOwn(sprites, type) };
+})();
+
+// assets/voxel-characters.js
+const VoxelSpriteLibrary = (() => {
+  const UNIT = 4; // 离屏像素放大倍率，保证点阵锐利清晰
+  const TILE_PX = 24 * UNIT; // 1 格 = 96x96 离屏像素
+
+  // 原版 4 种鲤鱼绘制（1 格 = 24x24 逻辑单位）
+  function renderKoiOffscreen(kind, phase) {
+    const c = document.createElement('canvas');
+    c.width = TILE_PX;
+    c.height = TILE_PX;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const main = ['#ef4444', '#fb923c', '#facc15', '#ef4444'][kind ?? 0];
+    const shade = kind ? '#ca8a04' : '#b91c1c';
+    const belly = kind ? '#fef9c3' : '#fecaca';
+    const x = 11 * UNIT;
+    const y = 10 * UNIT;
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x + (a - 11) * UNIT, y + (b - 10) * UNIT, w * UNIT, h * UNIT);
+    };
+
+    rect(11, 2, 4, 4, '#dc2626'); rect(13, 1, 2, 1, '#facc15');
+    rect(2, 8, 5, 8, shade); rect(1, 7, 2, 3, belly); rect(1, 14, 2, 3, belly);
+    rect(6, 6, 13, 12, main); rect(8, 14, 10, 4, belly); rect(10, 5, 5, 2, shade);
+    if (kind === 3) { rect(6, 6, 6, 8, '#facc15'); rect(7, 7, 3, 2, '#fde68a'); }
+    rect(13, 8, 3, 3, '#fff'); rect(15, 9, 1, 1, '#0f172a');
+    rect(17, 8, 3, 3, '#fff'); rect(17, 9, 1, 1, '#0f172a');
+    rect(19, 13, kind >= 2 ? 5 : 3, 1, '#f59e0b'); rect(19, 15, kind >= 2 ? 4 : 2, 1, '#f59e0b');
+
+    // 额心朱砂月牙斑
+    ctx.globalAlpha = Math.max(0.6, phase);
+    for (const [a, b] of [[-1, -1], [-1, 0], [0, 1], [1, 1], [2, 0]]) {
+      rect(15 + a * 0.65, 6.6 + b * 0.65, 0.68, 0.68, '#a61532');
+    }
+    ctx.globalAlpha = 1;
+    return c;
+  }
+
+  // 原版 5 格龙/蛇绘制（5 格 = 120x24 逻辑单位）
+  // state: 0 断角残爪半龙半蛇 | 1 无肢白蛇 | 2 L3抽髓笼白蛇 | 3 真结局玉色白蛇 | 4 假结局僵硬金龙
+  function renderLoongOffscreen(state, phase) {
+    const c = document.createElement('canvas');
+    c.width = 5 * TILE_PX;
+    c.height = TILE_PX;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const bob = Math.round(Math.sin(phase * Math.PI * 2) * 0.6);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, (b + bob) * UNIT, w * UNIT, h * UNIT);
+    };
+    const rectStatic = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
+    };
+
+    if (state === 2) {
+      for (let gx = 4; gx <= 116; gx += 12) {
+        rectStatic(gx, 1, 2, 22, '#5c4328');
+        rectStatic(gx + 1, 1, 1, 22, '#8c663e');
+      }
+      rectStatic(2, 1, 116, 2, '#785734');
+      rectStatic(2, 21, 116, 2, '#785734');
+    }
+
+    const palettes = [
+      { head: '#ef4444', body: '#fb923c', tail: '#fde68a', belly: '#fef9c3', shade: '#b91c1c', cheek: '#fda4af', horn: '#facc15' },
+      { head: '#ffffff', body: '#f8fafc', tail: '#e2e8f0', belly: '#cbd5e1', shade: '#94a3b8', cheek: '#fecdd3', horn: null },
+      { head: '#f1f5f9', body: '#e2e8f0', tail: '#cbd5e1', belly: '#94a3b8', shade: '#64748b', cheek: '#fda4af', horn: null },
+      { head: '#ecfdf5', body: '#a7f3d0', tail: '#6ee7b7', belly: '#fefce8', shade: '#34d399', cheek: '#fda4af', horn: '#fde047' },
+      { head: '#eab308', body: '#facc15', tail: '#ca8a04', belly: '#fef08a', shade: '#854d0e', cheek: null,      horn: '#fef08a' }
+    ];
+    const p = palettes[state ?? 0];
+
+    // 5格波浪躯干
+    rect(112, 11, 5, 3, p.tail);
+    rect(105, 10, 8, 5, p.tail);
+    rect(96, 9, 10, 7, p.tail);
+    rect(98, 14, 7, 2, p.belly);
+
+    rect(84, 11, 13, 8, p.body);
+    rect(86, 17, 9, 2, p.belly);
+    rect(73, 12, 12, 8, p.body);
+    rect(75, 18, 9, 2, p.belly);
+
+    rect(60, 9, 14, 9, p.body);
+    rect(62, 16, 10, 2, p.belly);
+    rect(48, 7, 13, 9, p.body);
+    rect(50, 14, 10, 2, p.belly);
+
+    rect(35, 9, 14, 9, p.body);
+    rect(37, 16, 10, 2, p.belly);
+    rect(23, 10, 13, 9, p.head);
+    rect(25, 17, 10, 2, p.belly);
+
+    const finColor = state === 0 || state === 4 ? '#facc15' : p.shade;
+    if (state !== 1 && state !== 2) {
+      for (const fx of [38, 52, 65, 78, 90]) {
+        rect(fx, fx < 60 ? 5 : 8, 3, 2, finColor);
+      }
+    }
+
+    if (state === 0) {
+      rect(29, 18, 4, 3, p.head);
+      rect(27, 20, 2, 2, '#fef08a');
+      rect(30, 20, 2, 2, '#fef08a');
+    } else if (state === 4) {
+      rect(29, 18, 4, 4, '#ca8a04'); rect(27, 21, 5, 2, '#fef08a');
+      rect(76, 19, 4, 4, '#ca8a04'); rect(74, 22, 5, 2, '#fef08a');
+    }
+
+    // Q版大头
+    rect(5, 6, 19, 13, p.head);
+    rect(3, 9, 4, 8, p.head);
+    rect(6, 17, 16, 2, p.belly);
+
+    if (state === 4) {
+      rect(9, 10, 3, 3, '#fef08a');
+      rect(15, 10, 3, 3, '#fef08a');
+    } else {
+      rect(8, 9, 3, 4, '#ffffff');
+      rect(8, 10, 2, 2, '#0f172a');
+      rect(8, 9, 1, 1, '#ffffff');
+      rect(14, 9, 3, 4, '#ffffff');
+      rect(14, 10, 2, 2, '#0f172a');
+      rect(14, 9, 1, 1, '#ffffff');
+      if (p.cheek) {
+        rect(6, 14, 2, 2, p.cheek);
+        rect(17, 14, 2, 2, p.cheek);
+      }
+    }
+
+    if (state === 0 || state === 3 || state === 4) {
+      const whisker = state === 3 ? '#fef08a' : '#f59e0b';
+      rect(1, 13, 3, 1, whisker);
+      rect(0, 14, 2, 2, whisker);
+    }
+
+    if (state === 0) {
+      rect(16, 2, 2, 4, p.horn);
+      rect(17, 1, 2, 1, '#fef08a');
+      rect(20, 4, 2, 2, p.horn);
+      rect(20, 3, 2, 1, '#991b1b');
+    } else if (state === 3) {
+      rect(16, 3, 2, 3, p.horn);
+      rect(20, 3, 2, 3, p.horn);
+    } else if (state === 4) {
+      rect(16, 1, 2, 5, p.horn);
+      rect(20, 1, 2, 5, p.horn);
+    }
+
+    // 额心朱砂月牙斑（与小鲤鱼同频闪烁）
+    if (state !== 4) {
+      ctx.globalAlpha = Math.max(0.6, phase);
+      for (const [ca, cb] of [[-1, -1], [-1, 0], [0, 1], [1, 1], [2, 0]]) {
+        rect(11.5 + ca * 0.85, 7.2 + cb * 0.85, 0.9, 0.9, '#be123c');
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    if (state === 2) {
+      for (let gx = 10; gx <= 110; gx += 20) {
+        rectStatic(gx, 1, 2, 22, '#92400e');
+      }
+      ctx.globalAlpha = 0.55 + 0.25 * Math.sin(phase * Math.PI * 4);
+      rectStatic(10, 0, 4, 7, '#facc15');
+      rectStatic(11, 0, 2, 7, '#fef9c3');
+      ctx.globalAlpha = 1;
+    }
+
+    return c;
+  }
+
+  // 将整张像素画布整体投射进 3D 格子位置 (x, y, z)，占 tiles 个格宽
+  function emitSpriteIn3D(offscreen, x, y, z, tiles, ctx3d, opts = {}) {
+    const { ctx, project, scale, isFlat, reducedMotion } = ctx3d;
+    const pt = project(x, y, z);
+    const w = tiles * scale * pt.zoom * (opts.sizeMul ?? 1);
+    const h = 1 * scale * pt.zoom * (opts.sizeMul ?? 1);
+    const lift = opts.lift ?? 0;
+    const alpha = opts.alpha ?? (isFlat ? 0.82 : 1);
+
+    return [{
+      depth: pt.depth + (opts.depthBias ?? 0.35),
+      alpha,
+      paint() {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        if (opts.flipX) {
+          ctx.translate(pt.x, pt.y - lift);
+          ctx.scale(-1, 1);
+          ctx.drawImage(offscreen, -w * 0.5, -h * 0.5, w, h);
+        } else {
+          ctx.drawImage(offscreen, pt.x - w * 0.5, pt.y - h * 0.5 - lift, w, h);
+        }
+        ctx.restore();
+      }
+    }];
+  }
+
+  // 关卡统一调用入口：
+  // spec: { type: 'koi' | 'loong', x, y, z, kind?, state?, flipX?, lift?, sizeMul? }
+  function emit(spec, ctx3d) {
+    const pulsePhase = ctx3d.reducedMotion ? 1 : (0.6 + 0.4 * Math.sin(ctx3d.phase * Math.PI * 2));
+    if (spec.type === 'koi') {
+      const img = renderKoiOffscreen(spec.kind ?? 0, pulsePhase);
+      return emitSpriteIn3D(img, spec.x, spec.y, spec.z, 1, ctx3d, {
+        flipX: spec.flipX,
+        lift: spec.lift ?? 0,
+        sizeMul: spec.sizeMul ?? 1.05,
+        depthBias: spec.depthBias ?? 0.42
+      });
+    }
+    if (spec.type === 'loong') {
+      const img = renderLoongOffscreen(spec.state ?? 0, pulsePhase);
+      return emitSpriteIn3D(img, spec.x, spec.y, spec.z, 5, ctx3d, {
+        flipX: spec.flipX,
+        lift: spec.lift ?? 0,
+        sizeMul: spec.sizeMul ?? 1.0,
+        depthBias: spec.depthBias ?? 0.25
+      });
+    }
+    return [];
+  }
+
+  return { emit, renderKoiOffscreen, renderLoongOffscreen };
+})();
+
+// assets/voxel-props.js
+const VoxelPropLibrary = (() => {
+  const UNIT = 4;
+  const TILE_PX = 24 * UNIT; // 96x96
+
+  function makeOffscreen() {
+    const c = document.createElement('canvas');
+    c.width = TILE_PX;
+    c.height = TILE_PX;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    return { c, ctx };
+  }
+
+  // 1. 荷花 (lotus)：翠绿荷叶 + 粉白花瓣 + 金黄花蕊，带轻微呼吸起伏
+  function renderLotusOffscreen(phase) {
+    const { c, ctx } = makeOffscreen();
+    const bob = Math.round(Math.sin(phase * Math.PI * 2) * 0.5);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, (b + bob) * UNIT, w * UNIT, h * UNIT);
+    };
+    // 荷叶
+    rect(4, 15, 16, 4, '#15803d');
+    rect(6, 14, 12, 6, '#22c55e');
+    rect(8, 15, 8, 3, '#86efac');
+    rect(11, 14, 2, 2, '#14532d');
+    // 花瓣
+    rect(6, 10, 4, 5, '#f472b6');
+    rect(14, 10, 4, 5, '#f472b6');
+    rect(9, 7, 6, 7, '#fbcfe8');
+    rect(10, 6, 4, 3, '#fdf2f8');
+    // 花蕊
+    rect(11, 9, 2, 2, '#facc15');
+    return c;
+  }
+
+  // 2. 龙丹 / 龙珠 (pearl / loongPearl)：鎏金圆珠 + 内部流光 + 闪烁高光
+  function renderPearlOffscreen(phase, kind = 'gold') {
+    const { c, ctx } = makeOffscreen();
+    const floatY = Math.round(Math.sin(phase * Math.PI * 2) * 0.8);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, (b + floatY) * UNIT, w * UNIT, h * UNIT);
+    };
+    const isJade = kind === 'jade';
+    const outer = isJade ? '#0f766e' : '#92400e';
+    const body = isJade ? '#5eead4' : '#facc15';
+    const core = isJade ? '#ccfbf1' : '#fef08a';
+    const spark = '#ffffff';
+
+    rect(8, 5, 8, 14, outer);
+    rect(6, 7, 12, 10, outer);
+    rect(9, 6, 6, 12, body);
+    rect(7, 8, 10, 8, body);
+    rect(9, 8, 4, 4, core);
+    rect(11, 12, 3, 3, core);
+
+    // 同频闪烁星芒
+    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(phase * Math.PI * 4);
+    rect(16, 4, 2, 2, spark);
+    rect(5, 16, 1, 1, spark);
+    ctx.globalAlpha = 1;
+    return c;
+  }
+
+  // 3. 龙鳞 (scale)：单片菱形/扇形鳞片，支持 'gold' | 'crimson' | 'jade' | 'white'
+  function renderScaleOffscreen(phase, variant = 'gold') {
+    const { c, ctx } = makeOffscreen();
+    const tilt = Math.round(Math.sin(phase * Math.PI * 2) * 0.5);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, (b + tilt) * UNIT, w * UNIT, h * UNIT);
+    };
+    const pal = {
+      gold:    { edge: '#92400e', main: '#facc15', hi: '#fef9c3' },
+      crimson: { edge: '#7f1d1d', main: '#ef4444', hi: '#fecaca' },
+      jade:    { edge: '#065f46', main: '#34d399', hi: '#ecfdf5' },
+      white:   { edge: '#64748b', main: '#f8fafc', hi: '#ffffff' }
+    }[variant] || { edge: '#92400e', main: '#facc15', hi: '#fef9c3' };
+
+    rect(8, 4, 8, 16, pal.edge);
+    rect(6, 7, 12, 10, pal.edge);
+    rect(9, 5, 6, 14, pal.main);
+    rect(7, 8, 10, 8, pal.main);
+    rect(9, 7, 4, 4, pal.hi);
+    rect(11, 11, 2, 3, pal.hi);
+    return c;
+  }
+
+  // 4. 龙爪 (claw)：锐利三趾龙爪，支持 'gold' | 'jade' | 'broken'（残缺/断趾状态）
+  function renderClawOffscreen(phase, variant = 'gold') {
+    const { c, ctx } = makeOffscreen();
+    const flex = Math.round(Math.sin(phase * Math.PI * 2) * 0.6);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
+    };
+    const isBroken = variant === 'broken';
+    const palm = variant === 'jade' ? '#6ee7b7' : isBroken ? '#b45309' : '#f59e0b';
+    const nail = variant === 'jade' ? '#fef9c3' : '#fef08a';
+
+    // 掌部与腕部
+    rect(12, 11, 8, 7, palm);
+    rect(10, 9, 7, 7, palm);
+    // 上趾
+    rect(6, 5 + flex, 5, 3, palm);
+    rect(3, 4 + flex, 3, 2, nail);
+    // 中趾
+    rect(5, 10, 6, 3, palm);
+    rect(2, 10, 3, 2, nail);
+    // 下趾（残缺态下缺失或变短）
+    if (!isBroken) {
+      rect(6, 15 - flex, 5, 3, palm);
+      rect(3, 16 - flex, 3, 2, nail);
+    } else {
+      rect(11, 15, 2, 2, '#991b1b');
+    }
+    return c;
+  }
+
+  function renderClawSocketOffscreen() {
+    const { c, ctx } = makeOffscreen();
+    const claw = renderClawOffscreen(0, 'broken');
+    for (const [x,y] of [[-2,0],[2,0],[0,-2],[0,2]]) ctx.drawImage(claw,x,y);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = '#ffd482';
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.drawImage(claw,0,0);
+    return c;
+  }
+
+  // 5. 龙门 (gate)：鎏金双柱横匾天门，支持 'normal' | 'ready'（发光待跃态）
+  function renderGateOffscreen(phase, ready = false) {
+    const { c, ctx } = makeOffscreen();
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
+    };
+    // 门楣与宝顶
+    rect(2, 4, 20, 3, '#7c2d12');
+    rect(3, 5, 18, 2, '#facc15');
+    rect(10, 1, 4, 3, '#fde047');
+    // 左右门柱
+    rect(4, 7, 3, 14, '#b45309');
+    rect(5, 7, 1, 14, '#fbbf24');
+    rect(17, 7, 3, 14, '#b45309');
+    rect(18, 7, 1, 14, '#fbbf24');
+    // 门洞光幕
+    ctx.globalAlpha = ready ? (0.45 + 0.35 * Math.sin(phase * Math.PI * 3)) : 0.25;
+    rect(7, 7, 10, 14, ready ? '#fef08a' : '#fef3c7');
+    ctx.globalAlpha = 1;
+    // 基座
+    rect(3, 20, 18, 2, '#78350f');
+    return c;
+  }
+
+  // 6. 石头 (stone)：厚重圆润青灰岩块 + 高光与暗面阴影
+  function renderStoneOffscreen() {
+    const { c, ctx } = makeOffscreen();
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
+    };
+    rect(5, 7, 14, 12, '#475569');
+    rect(7, 5, 10, 14, '#64748b');
+    rect(4, 10, 16, 7, '#64748b');
+    rect(6, 7, 6, 4, '#94a3b8');
+    rect(7, 8, 3, 2, '#cbd5e1');
+    rect(6, 16, 12, 3, '#334155');
+    return c;
+  }
+
+  // 7. 激流 (torrent)：流动浪花条带 + 白色水沫，随 phase 连续推进
+  function renderTorrentOffscreen(phase) {
+    const { c, ctx } = makeOffscreen();
+    const shift = Math.floor((phase * 8) % 8);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
+    };
+    rect(1, 5, 22, 14, '#0284c7');
+    rect(2, 6, 20, 12, '#38bdf8');
+    for (let x = -8; x <= 24; x += 8) {
+      const wx = x + shift;
+      rect(wx, 8, 5, 2, '#bae6fd');
+      rect(wx + 2, 12, 6, 2, '#e0f2fe');
+      rect(wx + 1, 15, 4, 1, '#ffffff');
+    }
+    return c;
+  }
+
+  function emitSprite(offscreen, spec, ctx3d, defaultDepth = 0.35) {
+    const { ctx, project, scale, isFlat } = ctx3d;
+    const pt = project(spec.x, spec.y, spec.z);
+    const tiles = spec.tiles ?? 1;
+    const mul = spec.sizeMul ?? 1.05;
+    const w = tiles * scale * pt.zoom * mul;
+    const h = 1 * scale * pt.zoom * mul;
+    const lift = spec.lift ?? 0;
+    const alpha = spec.alpha ?? (isFlat ? 0.88 : 1);
+
+    return [{
+      depth: pt.depth + (spec.depthBias ?? defaultDepth),
+      alpha,
+      paint() {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        if (spec.flipX) {
+          ctx.translate(pt.x, pt.y - lift);
+          ctx.scale(-1, 1);
+          ctx.drawImage(offscreen, -w * 0.5, -h * 0.5, w, h);
+        } else {
+          ctx.drawImage(offscreen, pt.x - w * 0.5, pt.y - h * 0.5 - lift, w, h);
+        }
+        ctx.restore();
+      }
+    }];
+  }
+
+  function renderReeds() {
+    const { c, ctx } = makeOffscreen();
+    for(const [x,height] of [[6,13],[10,17],[14,11],[17,15]]) {
+      ctx.fillStyle='#80965a';
+      ctx.fillRect(x*UNIT,(21-height)*UNIT,UNIT,height*UNIT);
+      ctx.fillStyle='#ae8355';
+      ctx.fillRect((x-1)*UNIT,(20-height)*UNIT,3*UNIT,2*UNIT);
+      ctx.fillStyle='#bd9365';
+      ctx.fillRect((x-1)*UNIT,21*UNIT,3*UNIT,UNIT);
+    }
+    return c;
+  }
+
+  function renderTail(drained) {
+    const c=document.createElement('canvas');
+    c.width=TILE_PX*3;
+    c.height=TILE_PX;
+    const ctx=c.getContext('2d');
+    const count=drained?7:15;
+    for(let i=0;i<count;i++) {
+      const y=13+Math.round(Math.sin(i*.39)*4);
+      const girth=Math.max(2,7-Math.floor(i/3));
+      ctx.fillStyle=drained?'#747f90':'#a35c2a';
+      ctx.fillRect((9+i*3)*UNIT,y*UNIT,4*UNIT,girth*UNIT);
+      ctx.fillStyle=drained?'#a0a9b0':'#ffd477';
+      ctx.fillRect((9+i*3)*UNIT,y*UNIT,4*UNIT,Math.max(1,girth-2)*UNIT);
+    }
+    return c;
+  }
+
+  function emit(spec, ctx3d) {
+    const p = ctx3d.reducedMotion ? 0 : ctx3d.phase;
+    switch (spec.type) {
+      case 'reeds':
+        return emitSprite(renderReeds(), spec, ctx3d);
+      case 'loongTail':
+        return emitSprite(renderTail(spec.drained), {...spec,tiles:3}, ctx3d);
+      case 'lotus':
+        return emitSprite(renderLotusOffscreen(p), spec, ctx3d, 0.32);
+      case 'pearl':
+      case 'loongPearl':
+        return emitSprite(renderPearlOffscreen(p, spec.variant || 'gold'), spec, ctx3d, 0.44);
+      case 'scale':
+        return emitSprite(renderScaleOffscreen(p, spec.variant || 'gold'), spec, ctx3d, 0.36);
+      case 'clawSocket':
+        return emitSprite(renderClawSocketOffscreen(), spec, ctx3d, 0.18);
+      case 'claw':
+        return emitSprite(renderClawOffscreen(p, spec.variant || 'gold'), spec, ctx3d, 0.38);
+      case 'gate':
+        return emitSprite(renderGateOffscreen(p, !!spec.ready), spec, ctx3d, 0.46);
+      case 'stone':
+        return emitSprite(renderStoneOffscreen(), spec, ctx3d, 0.34);
+      case 'torrent':
+        return emitSprite(renderTorrentOffscreen(p), spec, ctx3d, 0.22);
+      default:
+        return [];
+    }
+  }
+
+  return { emit, renderClawOffscreen };
+})();
+
+// levels/voxel/lower-gate.js
+const lowerGateStage = {
+  key:'lower',
+  title:'Lower Gate',
+  opening:'The reed roots lie bare. Our ancestor leaped the stone and became the sky. The little koi needs FISH to climb the falls.',
+  victory:'You crossed the Lower Gate! A reed leaf spins in the pool above.',
+  story:{
+    returning:'The falls roar just as before. This time, look beneath the pond.',
+    drop:'A gold minnow splashes into the pool. Swim over to it.',
+    growth:'A golden scale drifts down—a blessing from above.',
+    underside:'A tail lies beneath the stone.'
+  },
+  art:{
+    grownKoi:1,
+    props:[
+      {type:'torrent',x:3,y:2,z:4,sizeMul:.82},
+      {type:'stone',x:3,y:0,z:0,sizeMul:.67},
+      {type:'reeds',x:0,y:.36,z:0,sizeMul:.78},
+      {type:'reeds',x:0,y:.36,z:3,sizeMul:.62}
+    ],
+    underside:{type:'loongTail',x:2,y:-1.04,z:2,sizeMul:.94,depthBias:.3},
+    growthProp:{type:'scale',variant:'gold',sizeMul:.58,depthBias:.7}
+  },
+  size: 5,
+  start: { x:1, y:0, z:0 },
+  launch: { x:2, y:2, z:4 },
+  gate: { x:4, y:2, z:4 },
+  leap: [1,0],
+  turningTier: 1,
+  fixedTiles: [
+    [0,0,0,'water'], [1,0,0,'water'], [2,0,0,'water'],
+    [0,0,1,'water'], [1,0,1,'water'], [2,0,1,'water'],
+    [0,0,2,'water'], [1,0,2,'water'],
+    [0,0,3,'water'], [1,0,3,'water'],
+    [0,0,4,'water'],
+    [2,1,2,'water'], [3,1,2,'water'], [3,1,1,'water'],
+    [2,2,4,'launch'], [4,2,4,'gate']
+  ],
+  letters: [
+    [0,3,1,'S'], [1,3,0,'H'], [2,3,2,'I'], [3,3,3,'F'], [4,3,4,'T']
+  ]
+};
+
+// levels/voxel/middle-gate.js
+const middleGateStage = {
+  key:'middle',
+  title:'Middle Gate',
+  opening:'Above the falls, the river turns back on itself. Board the eddy and ride it to the far bank.',
+  victory:'You crossed the Middle Gate! The current releases you into still water. Thunder rolls above the last gate.',
+  currentHint:'Arrows show the exit direction of each current tile. Turn the tier with the koi aboard.',
+  startsGrown:true,
+  art:{ grownKoi:2 },
+  size:5,
+  start:{x:0,y:0,z:2},
+  turningTier:1,
+  launch:{x:2,y:2,z:0},
+  gate:{x:4,y:2,z:0},
+  leap:[1,0],
+  fixedTiles:[
+    [0,0,1,'water'], [0,0,2,'water'], [0,0,3,'water'], [0,0,4,'water'],
+    [1,1,2,'water',[-1,0]], [1,1,3,'water',[0,-1]], [2,1,2,'water',[-1,0]],
+    [2,2,0,'launch'], [3,2,1,'water'], [4,2,0,'gate']
+  ],
+  letters:[]
+};
+
+/* 修复后的中门回程设计：
+ * - 激流(torrent)位于水道末端/云阶水道(3,2,1)，代表奔涌向云阶的激流；断爪未嵌入断口前，断口(1,1,2)截断了前往(1,1,3)的衔接
+ * - 只有真正能通向下一格的出口才显示箭头，去除无意义的冗余箭头
+ * - 拼出 FIT 后拾取断爪，嵌入断口(1,1,2)修复水路；随后拧动水层对准(2,2,0)起跳格，沿激流与箭头游向云阶跃过中门
+ */
+middleGateStage.returnStage={
+  ...middleGateStage,
+  opening:'The river is cut at a dark socket. Spell FIT to forge a loong claw – the missing piece that mends the river – then ride the river to the Loong Gate.',
+  victory:'The repaired current and torrent carry you to the ledge and through the Middle Gate.',
+  currentHint:'An arrow is the only direction you can leave a pool. Plug the socket with the claw, then turn the water layer until its arrow points at the gold takeoff tile.',
+  word:'FIT',
+  wordDirection:0,
+  fitTile:[1,1,2,[-1,0]],
+  story:{
+    find:'Step 1/5 · Turn the view (↺ ↻) until F, I, T sit side by side from left to right.',
+    fit:'Step 2/5 · You forged a loong claw – the missing piece of the river. Tap the glowing dark socket (the gap) to plug it in.',
+    placed:'Step 3/5 · Claw fitted, the river flows again. Now swim onto the raised blue water layer: tap a pool with a cyan glow.',
+    wrongFace:'Turn the view back until F-I-T reads left to right.'
+  },
+  art:{
+    grownKoi:1,
+    shiftedKoi:2,
+    waterMaterial:'mirror',
+    reflection:{state:0,shiftedState:1,x:2,y:.035,z:4,width:2.86,length:.9},
+    props:[
+      {type:'torrent',x:3,y:2,z:1,sizeMul:.86}
+    ]
+  },
+  start:{x:0,y:0,z:3},
+  fixedTiles:[
+    [0,0,2,'water'], [0,0,3,'water'], [0,0,4,'water'],
+    [1,1,3,'water',[0,-1]],
+    [2,2,0,'launch'], [3,2,1,'water',[-1,0]], [4,2,0,'gate']
+  ],
+  letters:[
+    [0,3,1,'S'], [1,3,3,'F'], [2,3,2,'I'], [3,3,3,'T'], [4,3,1,'H']
+  ]
+};
+
+// levels/voxel/upper-gate.js
+const upperStage={
+  key:'upper',title:'Upper Gate',upper:true,
+  opening:'The last gate hangs sealed in the thunder. Something here is written in stone.',
+  victory:'The Shift is complete; Heaven allows only one loong.',
+  currentHint:'The current will not carry you there. Perhaps the river only needs turning.',
+  startsGrown:true,sealed:true,
+  words:[{w:'SHIFT',dir:2},{w:'HIT',dir:1}],
+  art:{grownKoi:2,
+    props:[{type:'torrent',x:2,y:2,z:1,sizeMul:.86},{type:'pearl',variant:'gold',x:4,y:3.1,z:0,sizeMul:.95,hideFlat:true}],
+    underside:{type:'loong',state:2,x:2,y:-1.04,z:2,sizeMul:.9,depthBias:.3},
+    beam:{from:[2,-1,2],to:[4,2.65,0]}},
+  size:5,start:{x:0,y:0,z:3},turningTier:1,
+  launch:{x:2,y:2,z:0},gate:{x:4,y:2,z:0},leap:[1,0],
+  fixedTiles:[[0,0,1,'water'],[0,0,2,'water'],[0,0,3,'water'],[0,0,4,'water'],[1,0,4,'water'],
+    [2,1,2,'water',[1,0]],[1,1,1,'water',[-1,0]],[3,1,1,'water',[-1,0]],[3,1,3,'water',[1,0]],
+    [2,2,1,'water',[0,-1]],[2,2,0,'launch'],[4,2,0,'gate']],
+  letters:[[4,3,0,'S'],[3,3,3,'H'],[2,3,2,'I'],[1,3,4,'F'],[0,3,1,'T']]
+};
+
+// levels/voxel/registry.js
+const voxelStages=[
+  lowerGateStage, // levels/voxel/lower-gate.js
+  middleGateStage, // levels/voxel/middle-gate.js
+  upperStage, // levels/voxel/upper-gate.js
+];
+
+// engine/voxel-pond.js
+function createVoxelPond(level) {
+  const {size, turningTier}=level;
+  const key=(x,y,z)=>`${x},${y},${z}`;
+  const same=(a,b)=>a.x===b.x && a.y===b.y && a.z===b.z;
+  const waterTypes=new Set(['water','launch']);
+  const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+  let state;
+  function reset() {
+    const grid=new Map();
+    for(let x=0;x<size;x++) for(let z=0;z<size;z++) grid.set(key(x,0,z),{type:'base'});
+    for(const [x,y,z,type,flow] of level.fixedTiles) grid.set(key(x,y,z),{type,flow});
+    for(const [x,y,z,letter] of level.letters) grid.set(key(x,y,z),{type:'letter',letter});
+    if(level.fitTile) {
+      const [x,y,z,flow]=level.fitTile;
+      grid.set(key(x,y,z),{type:'socket',flow});
+    }
+    state={grid,koi:{...level.start},fish:[],eaten:0,forged:false,shifted:false,fitted:false,won:false,seen:false,armed:false,struck:false,opened:false};
+  }
+  const inRange=n=>Number.isInteger(n) && n>=0 && n<size;
+  function surface(x,z) {
+    for(let y=3;y>=0;y--) {
+      const tile=state.grid.get(key(x,y,z));
+      if(tile && tile.type!=='letter') return {...tile,x,y,z};
+    }
+    return null;
+  }
+  function projectedWater(x,z) {
+    const tile=surface(x,z);
+    return waterTypes.has(tile?.type)?tile:null;
+  }
+  function canSwim() {
+    return !!projectedWater(state.koi.x,state.koi.z);
+  }
+  function nextWater(x,z,fromY,projection) {
+    if(!inRange(x)||!inRange(z)) return null;
+    if(projection) return projectedWater(x,z);
+    const tile=state.grid.get(key(x,fromY,z));
+    return waterTypes.has(tile?.type)?{...tile,y:fromY}:null;
+  }
+
+  function projectedLetters(direction) {
+    const axes=[
+      (x,z)=>[x,z], (x,z)=>[size-1-z,x],
+      (x,z)=>[size-1-x,size-1-z], (x,z)=>[z,size-1-x]
+    ];
+    const project=axes[((direction%4)+4)%4];
+    const slots=new Map();
+    for(const [id,tile] of state.grid) {
+      if(!tile.letter) continue;
+      const [x,y,z]=id.split(',').map(Number);
+      const letter=tile.letter;
+      const [column,depth]=project(x,z);
+      const previous=slots.get(column);
+      if(!previous||depth>previous.depth) slots.set(column,{x,y,z,letter,column,depth});
+    }
+    return [...slots.values()].sort((a,b)=>a.column-b.column);
+  }
+  function reads(direction,word,first) {
+    const slots=projectedLetters(direction);
+    return [...word].every((letter,index)=>slots.some(slot=>
+      slot.column===first+index && slot.letter===letter));
+  }
+  function allowsExit(x,y,z,dx,dz,projection=true) {
+    const source=projection?surface(x,z):state.grid.get(key(x,y,z));
+    return !source?.flow || (dx===source.flow[0] && dz===source.flow[1]);
+  }
+  function currentExit(x,y,z,projection) {
+    const source=projection?projectedWater(x,z):state.grid.get(key(x,y,z));
+    if(!source?.flow||!waterTypes.has(source.type)) return null;
+    const [dx,dz]=source.flow;
+    return nextWater(x+dx,z+dz,y,projection)?source.flow:null;
+  }
+  function route(tx,tz) {
+    if(!canSwim() || !inRange(tx) || !inRange(tz)) return null;
+    if(tx===level.gate.x && tz===level.gate.z && same(state.koi,level.launch)) return [level.leap];
+    const {x,y,z}=state.koi;
+    const queue=[[x,y,z,[]]], seen=new Set([key(x,y,z)]);
+    for(const [sx,sy,sz,path] of queue) {
+      if(sx===tx && sz===tz) return path;
+      for(const [dx,dz] of directions) {
+        if(!allowsExit(sx,sy,sz,dx,dz,true)) continue;
+        const nx=sx+dx,nz=sz+dz;
+        const tile=nextWater(nx,nz,sy,true);
+        if(!tile) continue;
+        const id=key(nx,tile.y,nz);
+        if(seen.has(id)) continue;
+        seen.add(id);
+        queue.push([nx,tile.y,nz,[...path,[dx,dz]]]);
+      }
+    }
+    return null;
+  }
+  function reachable() {
+    if(!canSwim()) return [];
+    const {x,y,z}=state.koi, seen=new Map([[key(x,y,z),{x,z}]]), queue=[[x,y,z]];
+    for(const [sx,sy,sz] of queue) for(const [dx,dz] of directions) {
+      if(!allowsExit(sx,sy,sz,dx,dz,true)) continue;
+      const nx=sx+dx,nz=sz+dz,tile=nextWater(nx,nz,sy,true);
+      if(!tile||seen.has(key(nx,tile.y,nz))) continue;
+      seen.set(key(nx,tile.y,nz),{x:nx,z:nz});
+      queue.push([nx,tile.y,nz]);
+    }
+    return [...seen.values()];
+  }
+  function landing(x,z) {
+    const tile=surface(x,z);
+    if(level.fitTile) return !state.fitted&&!state.won&&tile?.type==='socket'?tile:null;
+    if(!state.won && tile?.type==='water' && tile.y===turningTier &&
+        !state.fish.some(fish=>same(fish,tile)) &&
+        (state.koi.x!==x||state.koi.z!==z) && route(x,z)) return tile;
+    return null;
+  }
+  function forge(direction,first,x,z) {
+    if(!reads(direction,level.word??'FISH',first)) return false;
+    if(level.wordDirection!==undefined && ((direction%4)+4)%4!==level.wordDirection) return false;
+    const tile=landing(x,z);
+    if(!tile) return false;
+    state.forged=true;
+    if(level.fitTile) {
+      state.fitted=true;
+      state.grid.set(key(tile.x,tile.y,tile.z),{type:'water',flow:tile.flow,fitted:true});
+      return true;
+    }
+    state.fish.push({x,y:tile.y,z,gold:true});
+    return true;
+  }
+  function rotateTier(y,turn) {
+    if(y!==turningTier || state.won || Math.abs(turn)!==1) return false;
+    function turnPosition(piece) {
+      const {x,z}=piece;
+      return {...piece,x:turn>0 ? size-1-z : z,z:turn>0 ? x : size-1-x};
+    }
+    const grid=new Map();
+    for(const [id,tile] of state.grid) {
+      const [x,tier,z]=id.split(',').map(Number);
+      if(tier===y) {
+        const next=turnPosition({x,z});
+        const flow=tile.flow;
+        grid.set(key(next.x,tier,next.z),flow ? {
+          ...tile,flow:turn>0?[-flow[1],flow[0]]:[flow[1],-flow[0]]
+        } : tile);
+      } else {
+        grid.set(id,tile);
+      }
+    }
+    state.grid=grid;
+    if(state.koi.y===y) state.koi=turnPosition(state.koi);
+    state.fish=state.fish.map(fish=>fish.y===y ? turnPosition(fish) : fish);
+    return true;
+  }
+  function revealAncestor() {
+    if(!level.upper||state.won||state.seen) return false;
+    state.seen=true;
+    return true;
+  }
+  function castUpperWord(direction,word,first,canInvestigate) {
+    const rule=level.words?.find(entry=>entry.w===word);
+    if(!rule||state.won||state.armed) return null;
+    if(((direction%4)+4)%4!==rule.dir||!reads(direction,word,first)) return 'wrong-face';
+    if(word==='SHIFT') {
+      if(state.opened) return 'already-open';
+      state.opened=true;
+      return 'opened';
+    }
+    if(!canInvestigate) return 'return-first';
+    if(!state.seen) return 'look-beneath';
+    state.armed=true;
+    return 'armed';
+  }
+  function strikeBeam() {
+    if(!level.upper||!state.armed||state.won) return false;
+    state.struck=true;
+    state.won=true;
+    return true;
+  }
+  function step(dx,dz,{ projection=true }={}) {
+    if(state.won) return 'won';
+    if(!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1) return 'invalid';
+    if(projection&&!canSwim()) return 'covered';
+    const {x,y,z}=state.koi;
+    if(same(state.koi,level.launch) && dx===level.leap[0] && dz===level.leap[1]) {
+      if(level.fitTile&&!state.fitted) return 'unfitted';
+      if(level.sealed&&!state.opened) return 'sealed';
+      if(!state.eaten&&!level.startsGrown) return 'weak';
+      state.koi={...level.gate};
+      state.won=true;
+      return 'victory';
+    }
+    if(!allowsExit(x,y,z,dx,dz,projection)) return 'against-current';
+    const tx=x+dx,tz=z+dz;
+    if(!inRange(tx)||!inRange(tz)) return 'edge';
+    const tile=nextWater(tx,tz,y,projection);
+    if(!tile) return projection?'blocked':'depth-blocked';
+    state.koi={x:tx,y:tile.y,z:tz};
+    const i=state.fish.findIndex(f=>same(f,state.koi));
+    if(i<0) return 'swam';
+    state.fish.splice(i,1);
+    state.eaten++;
+    return 'ate';
+  }
+  reset();
+  return { size, level, get state(){return state;}, reachable, reset, revealAncestor, castUpperWord, strikeBeam, visibleTile:surface, projectedWater, currentExit, allowsExit, canSwim, projectedLetters, reads, landing, forge, rotateTier, step, route };
+}
+
+// beyond-stone/audio.js
+function createPondAudio(button) {
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  let context=null,master=null,enabled=true;
+  try { enabled=localStorage.getItem('koi-pond-audio')!=='off'; } catch {}
+  button.hidden=!Audio;
+  function refresh() {
+    button.textContent=enabled?'Sound on':'Sound off';
+    button.setAttribute('aria-pressed',String(enabled));
+  }
+  function unlock() {
+    if(!Audio||!enabled) return;
+    if(!context) {
+      context=new Audio();
+      master=context.createGain();
+      master.gain.value=.14;
+      master.connect(context.destination);
+    }
+    if(context.state==='suspended') context.resume().catch(()=>{});
+  }
+  document.addEventListener('pointerdown',unlock,{capture:true});
+  document.addEventListener('keydown',unlock,{capture:true});
+  button.addEventListener('click',()=>{
+    enabled=!enabled;
+    if(enabled) unlock();
+    if(master) master.gain.setTargetAtTime(enabled?.14:0,context.currentTime,.015);
+    try { localStorage.setItem('koi-pond-audio',enabled?'on':'off'); } catch {}
+    refresh();
+  });
+  refresh();
+  const voice={
+    shutter:[196,294], drop:[784,523], grow:[330,392,523],
+    turn:[147], bridge:[196,294,392], gate:[392,440,523,659,784]
+  };
+  const melody=[392,440,523,659];
+  function play(event,note=0,delay=0) {
+    if(!enabled||!context||document.hidden) return;
+    const pitches=event==='letter'?[melody[note]]:voice[event];
+    pitches.forEach((hz,i)=>{
+      const start=context.currentTime+delay+i*.095;
+      const osc=context.createOscillator(), envelope=context.createGain();
+      osc.type=event==='turn'?'triangle':'sine';
+      osc.frequency.setValueAtTime(hz,start);
+      envelope.gain.setValueAtTime(.0001,start);
+      envelope.gain.exponentialRampToValueAtTime(.55,start+.012);
+      envelope.gain.exponentialRampToValueAtTime(.0001,start+.42);
+      osc.connect(envelope);envelope.connect(master);
+      osc.onended=()=>{osc.disconnect();envelope.disconnect();};
+      osc.start(start);osc.stop(start+.43);
+    });
+  }
+  return play;
+}
+
+// ui/voxel/renderer.js
+function insidePolygon(x,y,points) {
+  let inside=false;
+  for(let i=0,j=points.length-1;i<points.length;j=i++) {
+    const a=points[i],b=points[j];
+    if((a.y>y)!==(b.y>y) && x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x) inside=!inside;
+  }
+  return inside;
+}
+const waterMaterial=['#278dd799','#1557a771','#186abb79','#77d1ff'];
+const materials={
+  mirror: ['#87c9e6a0','#1b4967a0','#366d8fa8','#b9efff'],
+  socket: ['#24465d','#101f37','#14324d','#ad8a58'],
+  base:   ['#24324e','#111a32','#192541','#354469'],
+  water:  waterMaterial,
+  middle: ['#38bca182','#10796caa','#168a83aa','#9aeee0'],
+  launch: ['#659fbb99','#396590aa','#47819eaa','#ffdd8f'],
+  gate:   ['#449785','#18483f','#276d5e','#9aedd3'],
+  letter: ['#ffd477','#ae6e24','#d7973f','#ffeab1']
+};
+const cubeDepth=.90;
+function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,isFlat,
+    direction,turnAngle,koi,sprites,letterButtons,pending,gateReady,jumpAt,shiftAt,showUnderside,reducedMotion,fade=1,struck=false,te=0}) {
+  const tier=game.level.turningTier;
+  const a=yaw;
+  const b=pitch;
+  const c=Math.cos(a),s=Math.sin(a),p=Math.cos(b),q=Math.sin(b);
+
+  const available=Math.max(120,sceneBottom-sceneTop);
+  const scale=Math.min(w*.134,available*.126);
+  const centerX=w*.50;
+  const centerY=sceneTop+available*.57;
+  const rowY=Math.max(sceneTop+scale*.48,centerY-scale*3);
+  const [leapX,leapZ]=game.level.leap;
+  const vx=leapX*c+leapZ*s, vz=leapZ*c-leapX*s;
+  const leapArrow=Math.abs(vx)>Math.abs(vz) ? vx>0?'→':'←' : vz>0?'↓':'↑';
+
+  const pivot=(game.size-1)/2;
+  function position(x,y,z) {
+    if(y!==tier||!turnAngle) return {x,z};
+    const dx=x-pivot,dz=z-pivot;
+    return {x:pivot+dx*Math.cos(turnAngle)-dz*Math.sin(turnAngle),
+      z:pivot+dx*Math.sin(turnAngle)+dz*Math.cos(turnAngle)};
+  }
+
+  function project(x,y,z) {
+    x-=(game.size-1)/2;y-=1.4;z-=(game.size-1)/2;
+    const forward=z*c-x*s,depth=forward*p+y*q;
+    const zoom=1;
+    return {x:centerX+(x*c+z*s)*scale*zoom,y:centerY+(forward*q-y*p)*scale*zoom,depth,zoom};
+  }
+  const collapse=blend;
+  const yAt=y=>y*(1-collapse);
+  const centerYFor=y=>(y-cubeDepth/2)*(1-collapse)+.025*collapse;
+
+  const koiXZ=position(koi.x,koi.y,koi.z);
+  const koiCenter=project(koiXZ.x,centerYFor(koi.y),koiXZ.z);
+  const queue=[];
+  const targets=[];
+  let alpha=1;
+  let offsetX=0,offsetY=0;
+  function face(points,color,edge,hit) {
+    const projected=points.map(vertex=>{
+      const point=project(...vertex);
+      point.x+=offsetX;point.y+=offsetY;
+      return point;
+    });
+    const depth=projected.reduce((sum,p)=>sum+p.depth,0)/projected.length;
+    const coversKoi=!isFlat&&!game.state.won&&depth>koiCenter.depth+.32 &&
+      insidePolygon(koiCenter.x,koiCenter.y,projected);
+    queue.push({depth,alpha:coversKoi?alpha*.25:alpha,hit:{...hit,points:projected},paint(){
+      ctx.beginPath();
+      projected.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=1.15;ctx.stroke();
+    }});
+  }
+  function cube(x,y,z,type,angle,hit) {
+    const [top,left,front,edge]=materials[type];
+    const cLocal=Math.cos(a-angle),sLocal=Math.sin(a-angle);
+    const d=y-cubeDepth*(1-blend);
+    const point=(dx,dy,dz)=>[
+      x+dx*Math.cos(angle)-dz*Math.sin(angle),dy,
+      z+dx*Math.sin(angle)+dz*Math.cos(angle)
+    ];
+    const h=.46;
+    if(cLocal*p>.005) face([point(-h,y,h),point(h,y,h),point(h,d,h),point(-h,d,h)],front,edge,hit);
+    if(cLocal*p<-.005) face([point(-h,y,-h),point(h,y,-h),point(h,d,-h),point(-h,d,-h)],front,edge,hit);
+    if(sLocal*p>.005) face([point(-h,y,-h),point(-h,y,h),point(-h,d,h),point(-h,d,-h)],left,edge,hit);
+    if(sLocal*p<-.005) face([point(h,y,-h),point(h,y,h),point(h,d,h),point(h,d,-h)],left,edge,hit);
+    if(q<-.001) face([point(-h,d,h),point(h,d,h),point(h,d,-h),point(-h,d,-h)],left,edge,hit);
+    if(q>=-.001) face([point(-h,y,-h),point(h,y,-h),point(h,y,h),point(-h,y,h)],top,edge,hit);
+  }
+  function badge(label,x,y,z,offset=.025,size=1) {
+    const point=project(x,y,z);
+    queue.push({depth:point.depth+offset,alpha,paint(){
+      const radius=scale*.235*point.zoom*size;
+      const isLetter=/^[FISHT]$/.test(label);
+      if(isLetter) {
+        ctx.beginPath();
+        ctx.arc(point.x,point.y,radius,0,Math.PI*2);
+        ctx.fillStyle='#192033';
+        ctx.fill();
+      }
+      ctx.font=`850 ${radius*1.35}px system-ui`;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle='#fff5d5';
+      ctx.fillText(label,point.x,point.y);
+    }});
+  }
+  function sprite(name,x,y,z,size=.95,offset=.09,lift=0) {
+    const image=sprites[name], point=project(x,y,z);
+    if(!image.complete||!image.naturalWidth) return;
+    queue.push({depth:point.depth+offset,alpha,paint(){
+      const width=scale*point.zoom*size;
+      ctx.drawImage(image,point.x-width*.5,point.y-width*.5-lift,width,width);
+    }});
+  }
+  const assetContext={ctx,project,scale,isFlat,reducedMotion,phase:(now/1600)%1};
+  function asset(spec) {
+    const pieces=spec.type==='koi'||spec.type==='loong'
+      ? VoxelSpriteLibrary.emit(spec,assetContext)
+      : VoxelPropLibrary.emit(spec,assetContext);
+    if(spec.alphaMul!==undefined) pieces.forEach(p=>{p.alpha*=spec.alphaMul;});
+    queue.push(...pieces);
+  }
+  const {art={}}=game.level;
+  function koiAsset(x,y,z,grown,options={}) {
+    asset({type:'koi',kind:game.state.shifted?(art.shiftedKoi??2):grown?(art.grownKoi??1):(art.youngKoi??0),x,y,z,...options});
+  }
+  ctx.clearRect(0,0,w,h);
+  const readable=new Map(game.projectedLetters(direction).map(slot=>[slot.letter,slot]));
+  const reach=isFlat&&blend>.9&&!game.state.won?new Set(game.reachable().map(r=>r.x+','+r.z)):null;
+  for(const [id,tile] of game.state.grid) {
+    const [x,y,z]=id.split(',').map(Number);
+    if(blend===1&&!tile.letter&&game.visibleTile(x,z)?.y!==y) continue;
+    const top=yAt(y);
+    const placed=position(x,y,z);
+    let material=tile.type;
+    if(y===tier && tile.type==='water') material=art.waterMaterial??'middle';
+    if(pending && tile.type==='launch') material='water';
+    alpha=1;
+    if(tile.letter) {
+      const button=letterButtons.get(tile.letter);
+      const point=project(placed.x,centerYFor(y),placed.z);
+      const slot=readable.get(tile.letter);
+      if(slot) {
+        offsetX=(centerX+(slot.column-pivot)*scale-point.x)*blend;
+        offsetY=(rowY-point.y)*blend;
+      } else alpha=1-blend;
+      button.style.transform=`translate(${point.x+offsetX}px,${point.y+offsetY}px) translate(-50%,-50%)`;
+      button.style.visibility=slot||blend<.5?'visible':'hidden';
+    }
+    if(alpha>.005) cube(placed.x,top,placed.z,material,y===tier?turnAngle:0,{tier:y,x,z});
+    offsetX=offsetY=0;
+    if(tile.letter) continue;
+    const open=game.currentExit(x,y,z,isFlat);
+    const flow=open||(game.level.upper&&(tile.type==='water'||tile.type==='launch')&&tile.flow?tile.flow:null);
+    if(flow) {
+      const [dx,dz]=flow;
+      const angle=y===tier?turnAngle:0;
+      const fx=dx*Math.cos(angle)-dz*Math.sin(angle);
+      const fz=dx*Math.sin(angle)+dz*Math.cos(angle);
+      const start=project(placed.x+fx*.09,top+.035,placed.z+fz*.09);
+      const tip=project(placed.x+fx*.47,top+.035,placed.z+fz*.47);
+      const heading=Math.atan2(tip.y-start.y,tip.x-start.x);
+      const head=Math.max(4,scale*.13);
+      queue.push({depth:tip.depth+.22,alpha:open?1:.38,paint(){
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(start.x,start.y);ctx.lineTo(tip.x,tip.y);
+        ctx.strokeStyle='#1d678a';ctx.lineWidth=Math.max(5,scale*.17);ctx.stroke();
+        ctx.setLineDash([Math.max(3,scale*.10),Math.max(2,scale*.08)]);
+        ctx.lineDashOffset=reducedMotion?0:-now*.045;
+        ctx.strokeStyle='#b8f5ff';ctx.lineWidth=Math.max(2,scale*.055);ctx.stroke();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(tip.x,tip.y);
+        ctx.lineTo(tip.x-head*Math.cos(heading-.62),tip.y-head*Math.sin(heading-.62));
+        ctx.lineTo(tip.x-head*Math.cos(heading+.62),tip.y-head*Math.sin(heading+.62));
+        ctx.closePath();ctx.fillStyle='#ddfbff';ctx.fill();
+      }});
+    }
+    if(tile.type==='water' && game.visibleTile(x,z)?.y===y) {
+      const surface=project(placed.x,top+.018,placed.z);
+      const phase=reducedMotion?0:Math.sin(now*.0018+x+z*.8);
+      queue.push({depth:surface.depth+.02,alpha:.40,paint(){
+        const length=scale*(.13+.025*phase);
+        const cx=surface.x+scale*.04*phase;
+        ctx.beginPath();ctx.moveTo(cx-length,surface.y);
+        ctx.quadraticCurveTo(cx,surface.y-scale*.045,cx+length,surface.y);
+        ctx.strokeStyle='#c2fbfa';ctx.lineWidth=1;ctx.stroke();
+      }});
+    }
+    if(tile.type==='socket') asset({type:'clawSocket',x:placed.x,y:top+.035,z:placed.z,sizeMul:.90,alpha:pending?1:.64});
+    if(tile.fitted) asset({type:'claw',variant:'broken',x:placed.x,y:top+.03,z:placed.z,sizeMul:.60,alpha:.85,depthBias:.1});
+    if(tile.type==='launch'&&!pending) badge(leapArrow,x,top+.045,z,.15);
+    if(isFlat&&blend>.9&&tile.type==='launch'&&game.level.upper) {
+      const A=project(x,top,z),B=project(game.level.gate.x,yAt(game.level.gate.y),game.level.gate.z);
+      queue.push({depth:A.depth+.2,alpha:game.state.opened?.95:.4,paint(){
+        ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle='#ffd482';ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo((A.x+B.x)/2,(A.y+B.y)/2-scale*.8,B.x,B.y);ctx.stroke();ctx.restore();
+      }});
+    }
+    if(tile.type==='gate') {
+      if(gateReady) {
+        const point=project(x,centerYFor(y),z);
+        queue.push({depth:point.depth+.54,alpha:.85,paint(){
+          const glow=ctx.createRadialGradient(point.x,point.y,0,point.x,point.y,scale*.78);
+          glow.addColorStop(0,'#ffcb6e');glow.addColorStop(1,'#ffcb6e00');
+          ctx.fillStyle=glow;ctx.fillRect(point.x-scale,point.y-scale,scale*2,scale*2);
+        }});
+      }
+      asset({type:'gate',x,y:centerYFor(y),z,ready:gateReady,sizeMul:1.08,depthBias:.56});
+    }
+    if(isFlat&&game.visibleTile(x,z)?.y===y) {
+      const point=project(placed.x,top,placed.z);
+      const points=[[-.46,-.46],[.46,-.46],[.46,.46],[-.46,.46]].map(([dx,dz])=>project(placed.x+dx,top,placed.z+dz));
+      const hitPoints=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([dx,dz])=>project(x+dx,top,z+dz));
+      targets.push({x,z,points:hitPoints,depth:point.depth});
+      if(blend>.95 && game.projectedWater(x,z)) {
+        for(const [dx,dz] of [[1,0],[0,1]]) {
+          const neighbor=game.projectedWater(x+dx,z+dz);
+          if(!neighbor) continue;
+          if(!game.allowsExit(x,y,z,dx,dz)&&!game.allowsExit(neighbor.x,neighbor.y,neighbor.z,-dx,-dz)) continue;
+          const start=project(x+.43*dx,top,z+.43*dz);
+          const end=project(x+.57*dx,top,z+.57*dz);
+          queue.push({depth:point.depth+.10,alpha:.95,paint(){
+            ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(end.x,end.y);
+            ctx.strokeStyle='#89dce6';ctx.lineWidth=Math.max(2,scale*.15);ctx.stroke();
+          }});
+        }
+      }
+      if(reach?.has(x+','+z)&&!pending&&tile.type!=='gate') {
+        const gold=tile.type==='launch';
+        queue.push({depth:point.depth+.05,alpha:.9,paint(){
+          ctx.beginPath();
+          points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+          ctx.closePath();
+          ctx.fillStyle=gold?'#ffd48238':'#5ce1e62e';ctx.fill();
+          ctx.strokeStyle=gold?'#ffd482':'#5ce1e6aa';ctx.lineWidth=1.5;ctx.stroke();
+        }});
+      }
+      const boarding=game.level.fitTile&&game.state.fitted&&!game.state.won&&!pending&&!gateReady &&
+        game.state.koi.y!==tier&&tile.type==='water'&&y===tier&&!!game.route(x,z);
+      const ledge=game.level.fitTile&&tile.type==='launch'&&gateReady;
+      if((boarding||ledge)&&blend>.9) {
+        queue.push({depth:point.depth+.07,alpha:.94,paint(){
+          ctx.beginPath();
+          points.forEach((corner,index)=>index?ctx.lineTo(corner.x,corner.y):ctx.moveTo(corner.x,corner.y));
+          ctx.closePath();
+          ctx.fillStyle=ledge?'#dca74148':'#187eaa50';ctx.fill();
+          ctx.strokeStyle=ledge?'#ffd482':'#98ebff';ctx.lineWidth=2;ctx.stroke();
+        }});
+      }
+      if(pending&&blend>.9&&game.landing(x,z)) {
+        queue.push({depth:point.depth+.06,alpha:.86,paint(){
+          ctx.beginPath();
+          points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+          ctx.closePath();
+          ctx.fillStyle='#ffcd5b38';ctx.strokeStyle='#ffdd8f';ctx.lineWidth=2;
+          ctx.fill();ctx.stroke();
+        }});
+      }
+    }
+  }
+  const {fish,eaten}=game.state;
+  const grown=eaten||game.level.startsGrown;
+  if(game.state.won) {
+    const {launch,gate}=game.level;
+    const t=reducedMotion?1:Math.min(1,(now-jumpAt)/510);
+    const y=centerYFor(launch.y+(gate.y-launch.y)*t);
+    const arc=Math.sin(t*Math.PI);
+    if(!struck&&(t<1||!game.level.upper)) koiAsset(launch.x+(gate.x-launch.x)*t,y,launch.z+(gate.z-launch.z)*t,true,
+      {sizeMul:1.05+arc*.22,depthBias:1.2,lift:arc*scale*.85});
+    else if(!struck) asset({type:'loong',state:4,x:gate.x,y:centerYFor(gate.y)+.25,z:gate.z,sizeMul:.8,depthBias:1.2,lift:reducedMotion?0:Math.sin(now*.003)*4});
+  } else {
+    koiAsset(koiXZ.x,centerYFor(koi.y),koiXZ.z,grown,{sizeMul:grown?.97:.87,depthBias:.38});
+  }
+  for(const minnow of fish) {
+    const placed=position(minnow.x,minnow.y,minnow.z);
+    if(isFlat) {
+      const point=project(placed.x,centerYFor(minnow.y),placed.z);
+      queue.push({depth:point.depth+.4,alpha:.85,paint(){
+        const pulse=reducedMotion?0:(1+Math.sin(now*.004))*.035;
+        ctx.beginPath();
+        ctx.ellipse(point.x,point.y+scale*.08,scale*(.37+pulse),scale*(.22+pulse),0,0,Math.PI*2);
+        ctx.strokeStyle='#ffde81';ctx.lineWidth=2;ctx.stroke();
+      }});
+    }
+    sprite('goldFish',placed.x,centerYFor(minnow.y),placed.z,.68,.38);
+  }
+  for(const decoration of art.props??[]) {
+    if(decoration.hideFlat&&isFlat) continue;
+    const {x,y,z}=decoration;
+    const pos=position(x,y,z);
+    if(decoration.type==='torrent') {
+      const torrentAlpha = game.level.fitTile && !game.state.fitted ? 0.35 : 0.95;
+      asset({...decoration,...pos,y:centerYFor(y),alpha:torrentAlpha});
+    } else {
+      asset({...decoration,...pos,y:centerYFor(y),alphaMul:decoration.type==='pearl'&&struck?Math.max(.15,1-(te-1)*.5):1});
+    }
+  }
+  if(art.reflection) {
+    const {x,y,z,width,length,state,shiftedState}=art.reflection;
+    const corners=[
+      project(x+width/2,yAt(y),z+length/2),project(x-width/2,yAt(y),z+length/2),
+      project(x-width/2,yAt(y),z-length/2),project(x+width/2,yAt(y),z-length/2)
+    ];
+    const visibility=Math.max(0,Math.min(1,(Math.abs(c)-.08)/.55));
+    const rearInset=Math.max(0,Math.min(1,(-c-.55)/.3))*(1-blend);
+    function mirrorPanel(points,depth,opacity) {
+      if(opacity<.001) return;
+      const [origin,right,,down]=points;
+      queue.push({depth,alpha:opacity,paint(){
+        ctx.save();
+        ctx.beginPath();
+        points.forEach((point,index)=>index?ctx.lineTo(point.x,point.y):ctx.moveTo(point.x,point.y));
+        ctx.closePath();
+        ctx.fillStyle='#15394b';
+        ctx.fill();
+        ctx.strokeStyle='#7ed6e0';
+        ctx.lineWidth=1.5;
+        ctx.stroke();
+        ctx.clip();
+        ctx.transform(right.x-origin.x,right.y-origin.y,down.x-origin.x,down.y-origin.y,origin.x,origin.y);
+        ctx.fillStyle='#225269';
+        ctx.fillRect(.025,.075,.95,.85);
+        if(visibility>.001) {
+          const image=VoxelSpriteLibrary.renderLoongOffscreen(game.state.shifted?shiftedState:state,
+            reducedMotion?1:.6+.4*Math.sin(assetContext.phase*Math.PI*2));
+          ctx.imageSmoothingEnabled=false;
+          ctx.globalAlpha=opacity*visibility*.76;
+          if(c>0) {
+            ctx.translate(1,0);
+            ctx.scale(-1,1);
+          }
+          ctx.drawImage(image,.055,.10,.89,.8);
+        }
+        ctx.restore();
+      }});
+    }
+    mirrorPanel(corners,project(x,yAt(y),z).depth+.055,1-rearInset);
+    if(rearInset>.001) {
+      const halfWidth=width*scale/2;
+      const top=sceneTop+6;
+      const bottom=top+scale*.65;
+      mirrorPanel([
+        {x:centerX-halfWidth,y:top},{x:centerX+halfWidth,y:top},
+        {x:centerX+halfWidth,y:bottom},{x:centerX-halfWidth,y:bottom}
+      ],Infinity,rearInset);
+    }
+  }
+  if(showUnderside && art.underside && !isFlat && pitch<-.55) {
+    const st=game.state, jade=st.struck&&te>1.5;
+    const ash=st.won&&!st.struck?Math.max(0,1-(now-jumpAt-700)/2500):jade?Math.max(.4,1-(te-1.5)*.3):1;
+    asset({...art.underside,state:jade?3:art.underside.state,alphaMul:ash,drained:!!eaten});
+    if(art.beam&&ash>0&&(!st.struck||te<1.2)) {
+      const A=project(...art.beam.from),B=project(...art.beam.to);
+      A.x-=scale*1.75*(art.underside.sizeMul??1);
+      const cut=st.struck?Math.min(1,te/1.2):0;
+      queue.push({depth:A.depth+.2,alpha:ash,paint(){
+        ctx.save();ctx.lineCap='round';ctx.shadowColor='#ffcf5c';ctx.shadowBlur=14;
+        ctx.strokeStyle='#ffd45c';ctx.lineWidth=Math.max(4,scale*.14);
+        ctx.setLineDash([scale*.3,scale*.12]);ctx.lineDashOffset=-now*.05*(st.struck?-1:1);
+        ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(A.x+(B.x-A.x)*(1-cut*.7),A.y+(B.y-A.y)*(1-cut*.7));ctx.stroke();
+        ctx.restore();
+      }});
+    }
+  }
+  if(art.growthProp && now-shiftAt<1150) {
+    const progress=reducedMotion?1:Math.min(1,(now-shiftAt)/1150);
+    asset({...art.growthProp,x:koiXZ.x,y:centerYFor(koi.y)+.65*(1-progress),z:koiXZ.z,
+      lift:scale*.5*(1-progress),alpha:1-progress*.55});
+  }
+  targets.sort((a,b)=>a.depth-b.depth);
+  queue.sort((a,b)=>a.depth-b.depth);
+  const blockFaces=isFlat?[]:queue.filter(item=>item.hit).map(item=>item.hit);
+  queue.forEach(item=>{
+    ctx.globalAlpha=item.alpha*fade;
+    item.paint();
+  });
+  ctx.globalAlpha=1;
+  return {targets,blockFaces};
+}
+
+function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
+  if(te>1.5&&fade>0) {
+    const u=Math.min(w,h)*.09;
+    ctx.save();ctx.globalAlpha=Math.min(1,(te-1.5)/1.2)*fade;ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2.5;
+    for(const line of [[[-5,-.5],[-2,-.2],[0,.6],[2.5,.2],[5,1.2]],[[-.8,-4],[-.2,-1.5],[.7,0],[0,1.8],[.5,4]]]) {
+      ctx.beginPath();line.forEach(([a,b],i)=>i?ctx.lineTo(w/2+a*u,h*.5+b*u):ctx.moveTo(w/2+a*u,h*.5+b*u));ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if(te>5) {
+    const t=te-5,S=Math.min(w*.125,h*.16),bx=Math.min(w*.38,w*.22+t*w*.03),by=h*.5+(reducedMotion?0:Math.sin(t*1.6)*h*.03);
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(VoxelSpriteLibrary.renderKoiOffscreen(3,1),bx+S*2,by+S*.2,S,S);
+    ctx.scale(-1,1);
+    ctx.drawImage(VoxelSpriteLibrary.renderLoongOffscreen(3,reducedMotion?1:.6+.4*Math.sin(now/1600*6.28)),-(bx+S*4.5),by-S*1.1,S*5,S);
+    ctx.restore();
+  }
+}
+
+// beyond-stone/app.js
+(() => {
+  let stageIndex=voxelStages.findIndex(stage=>stage.key===document.body.dataset.stage);
+  const clearedGates=new Set();
+  const secondRunKey='koi-shift-second-journey';
+  let secondJourney=false;
+  try { secondJourney=localStorage.getItem(secondRunKey)==='unlocked'; } catch {}
+  const debugReturn=document.body.dataset.journey==='return';
+  function stageFor(index) {
+    const stage=voxelStages[index];
+    return (secondJourney||debugReturn)&&stage.returnStage?stage.returnStage:stage;
+  }
+  let game=createVoxelPond(stageFor(stageIndex));
+  const openingLine=()=>secondJourney&&game.level.story?.returning?game.level.story.returning:game.level.opening;
+  const canLookBeneath=()=>(secondJourney||debugReturn)&&!!game.level.art?.underside;
+  const canEnterTimeGate=()=>game.state.won&&game.level.key==='upper'&&
+    ['lower','middle','upper'].every(key=>clearedGates.has(key));
+  const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+  const message=document.getElementById('message'), shutter=document.getElementById('shutter');
+  message.textContent=openingLine();
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const colors={'#0284c7':'#cc872c','#7dd3fc':'#ffc84e','#bae6fd':'#ffe7a3','#e0f2fe':'#fff4cf','#38bdf8':'#f3a840'};
+  const bait=SpriteCatalog.render({type:'bait'}).replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"')
+    .replace(/#[0-9a-f]{6}/g,color=>colors[color]??color);
+  const goldFish=new Image();
+  goldFish.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bait);
+  const sprites={goldFish};
+  const clawPreview=VoxelPropLibrary.renderClawOffscreen(0,'broken').toDataURL();
+  let w,h,yaw=0,pitch=.43,direction=0,blend=0,held=false,locked=false,drag=null;
+  let orbitYaw=0,orbitPitch=pitch;
+  let gateReady=false,shiftAt=-Infinity,struckAt=-Infinity,ended=false,lastSig='';
+  const carriedFish=sprites.goldFish.cloneNode();
+  carriedFish.id='carried-fish';
+  carriedFish.alt='';
+  carriedFish.hidden=true;
+  document.body.append(carriedFish);
+  let pointer=null;
+  function followPointer(event) {
+    pointer={x:event.clientX,y:event.clientY};
+    carriedFish.style.transform=`translate(${pointer.x+6}px,${pointer.y-24}px)`;
+  }
+  window.addEventListener('pointermove',followPointer,{passive:true});
+  window.addEventListener('pointerdown',followPointer,{capture:true,passive:true});
+  const playSound=createPondAudio(document.getElementById('sound'));
+  function cue(event,note,delay) {
+    playSound(event,note,delay);
+  }
+  let previousFlat=false,flash=-1000,jumpAt=-1000,targets=[],blockFaces=[];
+  let swimMotion=null,routeTimer=null,pending=null,selection=[],sliceMotion=null;
+  const quarter=Math.PI/2;
+  let tier=game.level.turningTier;
+  const letterLayer=document.getElementById('letters');
+  const letterButtons=new Map();
+  function loadLetters() {
+    letterLayer.replaceChildren();
+    letterButtons.clear();
+    for(const [,,,glyph] of game.level.letters) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=glyph;
+      button.addEventListener('click',()=>selectLetter(glyph));
+      letterButtons.set(glyph,button);
+    }
+  }
+  loadLetters();
+  let stroke=null;
+  let suppressStrokeClick=false;
+  function clearStroke() {
+    stroke=null;
+    for(const button of letterButtons.values()) button.classList.remove('traced');
+  }
+  letterLayer.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!flat()||pending||game.state.won||stroke) return;
+    const button=event.target.closest('button');
+    if(!button) return;
+    suppressStrokeClick=false;
+    button.setPointerCapture(event.pointerId);
+    button.classList.add('traced');
+    stroke={id:event.pointerId,x:event.clientX,y:event.clientY,letters:[button.textContent]};
+  });
+  function traceStroke(event) {
+    if(stroke?.id!==event.pointerId) return;
+    const dx=event.clientX-stroke.x,dy=event.clientY-stroke.y;
+    const samples=Math.ceil(Math.hypot(dx,dy)/8);
+    for(let i=1;i<=samples;i++) {
+      const hit=document.elementFromPoint(stroke.x+dx*i/samples,stroke.y+dy*i/samples);
+      if(hit?.parentNode===letterLayer && hit.textContent!==stroke.letters.at(-1)) {
+        stroke.letters.push(hit.textContent);
+        hit.classList.add('traced');
+      }
+    }
+    stroke.x=event.clientX;
+    stroke.y=event.clientY;
+  }
+  letterLayer.addEventListener('pointermove',traceStroke);
+  letterLayer.addEventListener('pointerup',event=>{
+    if(stroke?.id!==event.pointerId) return;
+    traceStroke(event);
+    const letters=stroke.letters;
+    clearStroke();
+    if(letters.length<2) return;
+    suppressStrokeClick=true;
+    selection=[];
+    letters.forEach((letter,index)=>selectLetter(letter,index*.075));
+  });
+  for(const name of ['pointercancel','lostpointercapture']) {
+    letterLayer.addEventListener(name,event=>{if(stroke?.id===event.pointerId) clearStroke();});
+  }
+  letterLayer.addEventListener('click',event=>{
+    if(suppressStrokeClick && event.detail) event.stopPropagation();
+    suppressStrokeClick=false;
+  },true);
+  const swimDuration=155;
+  const sliceDuration=180;
+  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  const ease=t=>1-(1-t)**3;
+  const flat=()=>locked || held;
+  const announce=text=>{if(text!=null) message.textContent=text;};
+  const moves={up:[0,-1],left:[-1,0],down:[0,1],right:[1,0]};
+  function findFitHint() {
+    const {word,wordDirection,story}=game.level;
+    const visible=((direction%4)+4)%4===wordDirection &&
+      game.projectedLetters(direction).some(slot=>game.reads(direction,word,slot.column));
+    return visible
+      ? (flat()?'Step 1/5 · Drag across F → I → T to forge the dragon claw.':'Step 1/5 · Open SHIFT (2D), then drag across F → I → T.')
+      : story.find;
+  }
+  function turnView(delta) {
+    if(game.state.won) return;
+    clearStroke();
+    direction+=delta;
+    orbitYaw-=delta*quarter;
+    selection=[];
+    cancelRoute();
+    if(flat()&&game.level.letters.length&&!pending&&!game.state.forged) announce(game.level.upper?upperHint():game.level.fitTile?findFitHint():'The koi needs FISH. What can you read from here?');
+    update();
+  }
+  document.getElementById('turn-left').addEventListener('click',()=>turnView(-1));
+  document.getElementById('turn-right').addEventListener('click',()=>turnView(1));
+
+  function selectUpper(glyph,delay=0) {
+    const s=game.state,words=game.level.words;
+    if(s.won||s.armed||drag) return;
+    if(!flat()) { locked=true; shutterChanged(); return; }
+    const slot=game.projectedLetters(direction).find(item=>item.letter===glyph);
+    if(!slot) return;
+    if(selection.at(-1)?.letter===glyph) { selection.pop(); update(); return; }
+    if(selection.length && slot.column!==selection.at(-1).column+1) selection=[];
+    selection.push(slot);
+    const text=selection.map(item=>item.letter).join('');
+    const spec=words.find(item=>item.w===text);
+    if(words.some(item=>item.w.startsWith(text))) cue('letter',Math.min(3,text.length-1),delay);
+    if(spec) {
+      const first=selection[0].column;
+      selection=[];
+      const outcome=game.castUpperWord(direction,spec.w,first,canLookBeneath());
+      const copy={
+        'wrong-face':'Turn the view until the letters read from left to right.',
+        'already-open':'The gate is already open.',
+        opened:'The gate opens.',
+        'return-first':'This word will matter when you return through time.',
+        'look-beneath':'Something is hidden beneath the cube. Use Look beneath first.',
+        armed:'If Heaven allows only one loong, then let there be none.'
+      };
+      if(outcome==='opened') cue('bridge');
+      if(outcome==='armed') cancelRoute();
+      announce(copy[outcome]);
+    } else if(!words.some(item=>item.w.startsWith(text))) {
+      selection=words.some(item=>item.w[0]===glyph)?[slot]:[];
+      announce('That did not make a word. Read neighboring letters from left to right.');
+    }
+    update();
+  }
+  function selectLetter(glyph,delay=0) {
+    if(game.level.upper) return selectUpper(glyph,delay);
+    if(game.state.won||game.state.fitted||game.state.armed||drag||pending) return;
+    const target=game.level.word??'FISH';
+    if(!flat()) { locked=true; shutterChanged(); return; }
+    const slots=game.projectedLetters(direction);
+    const slot=slots.find(item=>item.letter===glyph);
+    if(!slot) return;
+    if(!selection.length && glyph!==target[0]) {
+      announce('Start at the first letter of the word you see.');
+      return;
+    }
+    if(selection.at(-1)?.letter===glyph) {
+      selection.pop();
+      update();
+      return;
+    }
+    if(selection.length && slot.column!==selection.at(-1).column+1) {
+      selection=glyph===target[0]?[slot]:[];
+      announce('Choose neighboring letters from left to right.');
+      update();
+      return;
+    }
+    selection.push(slot);
+    const word=selection.map(item=>item.letter).join('');
+    if(target.startsWith(word)) cue('letter',word.length-1,delay);
+    if(word===target && game.reads(direction,word,selection[0].column)) {
+      if(game.level.wordDirection!==undefined && ((direction%4)+4)%4!==game.level.wordDirection) {
+        selection=[];
+        announce(game.level.story.wrongFace);
+        update();
+        return;
+      }
+      pending={direction,first:selection[0].column};
+      if(game.level.fitTile) game.state.shifted=true;
+      if(!pointer) {
+        const rect=letterButtons.get(glyph).getBoundingClientRect();
+        followPointer({clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2});
+      }
+      selection=[];
+      cancelRoute();
+      announce(game.level.story?.fit||'FISH selected. Choose a glowing pool on the middle tier.');
+    } else if(!target.startsWith(word)) {
+      selection=glyph===target[0]?[slot]:[];
+      announce('That sequence did not make a word. Read the neighboring letters again.');
+    }
+    update();
+  }
+  function cancelRoute() {
+    clearTimeout(routeTimer);
+    routeTimer=null;
+  }
+  function followRoute(x,z) {
+    if(!flat()||game.state.won) return;
+    const {gate,launch}=game.level;
+    let path=game.route(x,z);
+    if(!path && !game.level.upper && (game.state.eaten||game.level.startsGrown) && x===gate.x && z===gate.z) {
+      const approach=game.route(launch.x,launch.z);
+      if(approach) path=[...approach,game.level.leap];
+    }
+    if(!path&&game.level.upper&&x===gate.x&&z===gate.z) { announce('Too far to leap. Only the takeoff stone can throw you across the gap.'); return; }
+    if(!path) { announce(game.level.fitTile?(game.state.fitted?'Not reachable: in 2D, pools connect only when they touch and an arrow lets you leave. Cyan glow = where you can go.':mirrorHint()):game.level.currentHint||'No connected water route to that tile.'); return; }
+    cancelRoute();
+    let index=0;
+    function advance() {
+      routeTimer=null;
+      if(!flat() || index>=path.length || game.state.won) return;
+      const result=swim(...path[index++]);
+      if(result==='swam'||result==='ate') routeTimer=setTimeout(advance,reduced.matches?85:swimDuration);
+    }
+    const pause=Math.max(0,160-(performance.now()-flash));
+    if(pause && !reduced.matches) routeTimer=setTimeout(advance,pause+5);
+    else advance();
+  }
+  const underside=document.getElementById('underside');
+  underside.addEventListener('click',()=>{
+    if(!canLookBeneath()||flat()||game.state.won) return;
+    orbitPitch=orbitPitch<0?.43:-quarter;
+    update();
+  });
+  function loadStage(index) {
+    game=createVoxelPond(stageFor(index));
+    stageIndex=index;
+    tier=game.level.turningTier;
+    loadLetters();
+    reset();
+  }
+  const timeGate=document.getElementById('time-gate');
+  timeGate.addEventListener('click',()=>{
+    if(!canEnterTimeGate()) return;
+    secondJourney=true;
+    try { localStorage.setItem(secondRunKey,'unlocked'); } catch {}
+    clearedGates.clear();
+    loadStage(voxelStages.findIndex(stage=>stage.key==='lower'));
+  });
+  const nextStage=document.getElementById('next-stage');
+  nextStage.addEventListener('click',()=>{
+    if(!game.state.won||stageIndex+1>=voxelStages.length) return;
+    loadStage(stageIndex+1);
+  });
+  function mirrorHint() {
+    if(!game.state.fitted) return findFitHint();
+    const {x,y,z}=game.state.koi;
+    const {launch}=game.level;
+    if(x===launch.x&&y===launch.y&&z===launch.z) return 'Step 5/5 · Swim toward the gate, or tap it, to leap.';
+    if(gateReady) return flat()?'Step 5/5 · Connected! Tap the gold takeoff tile, then the gate.':'Step 5/5 · Connected! Open SHIFT (2D) and tap the gold takeoff tile.';
+    if(y!==tier) return flat()?'Step 3/5 · Swim onto the raised blue water layer (cyan glow = where you can go).':'Step 3/5 · Open SHIFT (2D) and swim onto the raised blue water layer.';
+    return flat()?'Step 4/5 · Close SHIFT (back to 3D), then press ↻ Turn water layer.':'Step 4/5 · Press ↻ Turn water layer until its arrow points at the gold takeoff tile. The koi rides along.';
+  }
+  const strikeBtn=document.getElementById('strike'),river=document.getElementById('river'),gorge=document.querySelector('.gorge');
+  function upperHint() {
+    const s=game.state,{x,y,z}=s.koi,l=game.level.launch;
+    if(s.armed||s.won) return null;
+    if(x===l.x&&y===l.y&&z===l.z&&!s.opened) return 'The gate does not stir. It wants to be asked.';
+    if(gateReady) return 'The takeoff stone glows. Beyond the gap, Heaven waits.';
+    if(s.seen) return 'That crimson crescent... it was never a monster. Heaven allows only one loong—unless a word says otherwise.';
+    if(s.opened) return 'The gate has opened. The river has not yet found its way to it.';
+    if(y===tier) return 'The eddy turns beneath you, patient as the moon.';
+    if(flat()) return 'Flattened, the cube lies open. Its letters read true only from the right side.';
+    return game.level.opening;
+  }
+  function upperTip() {
+    if(game.state.armed) return 'PRESS [SHIFT] TO STRIKE';
+    const v=flat()?['+Z','+X','-Z','-X'][((direction%4)+4)%4]:pitch<-.9?'-Y':'+Y';
+    return flat()?'VIEW: '+v+' · release [SHIFT] to return':'DRAG TO ROTATE · HOLD [SHIFT] — FLATTEN · VIEW: '+v;
+  }
+  function strike() {
+    if(!game.strikeBeam()) return;
+    struckAt=performance.now();
+    cue('gate');
+    update();
+  }
+  strikeBtn.addEventListener('click',strike);
+  function update() {
+    const {eaten,won,forged,koi}=game.state;
+    const strong=!!eaten||game.level.startsGrown;
+    document.getElementById('chapter-title').textContent='KOI SHIFT · '+game.level.title.toUpperCase()+(game.level.upper?' · VIEW: '+(flat()?['+Z','+X','-Z','-X'][((direction%4)+4)%4]:pitch<-.9?'-Y':'+Y'):'');
+    strikeBtn.hidden=!(game.state.armed&&!game.state.struck);
+    document.title='Koi Shift — '+game.level.title;
+    timeGate.hidden=!canEnterTimeGate();
+    nextStage.hidden=!won||stageIndex+1>=voxelStages.length;
+    if(!nextStage.hidden) nextStage.textContent='Continue to the '+voxelStages[stageIndex+1].title;
+    gateReady=!!strong&&!won&&!!game.route(game.level.launch.x,game.level.launch.z)&&(!game.level.sealed||game.state.opened);
+    const size=document.getElementById('size');
+    size.textContent=game.state.struck?'River freed':won?'Gate crossed':game.level.upper?(game.state.opened?'Gate open':'Gate sealed'):game.level.fitTile?(game.state.fitted?'Claw fitted':'Claw needed'):strong?'Leap ready':'Young Koi';
+    size.classList.toggle('gold',!!strong);
+    shutter.hidden=won;
+    document.body.classList.toggle('crossed',won);
+    shutter.setAttribute('aria-pressed',flat());
+    shutter.classList.toggle('on',flat());
+    shutter.textContent=flat()?'SHIFT · Close shutter':'SHIFT · Open shutter';
+    document.body.classList.toggle('flat',flat());
+    const slots=game.projectedLetters(direction);
+    if(slots.some((slot,index)=>letterLayer.children[index]!==letterButtons.get(slot.letter)) ||
+        letterLayer.children.length!==slots.length) {
+      letterLayer.replaceChildren(...slots.map(slot=>letterButtons.get(slot.letter)));
+    }
+    for(const [glyph,button] of letterButtons) {
+      button.disabled=won||game.state.fitted||!!pending;
+      button.setAttribute('aria-pressed',selection.some(slot=>slot.letter===glyph));
+    }
+    document.getElementById('camera').hidden=won;
+    underside.hidden=flat()||won||!canLookBeneath();
+    underside.textContent=orbitPitch<0?'Return to pond':'Look beneath';
+    underside.setAttribute('aria-pressed',String(orbitPitch<0));
+    const turnTierButton=document.getElementById('turn-tier');
+    turnTierButton.hidden=flat()||won;
+    turnTierButton.textContent=game.level.fitTile||game.level.upper?'↻ Turn water layer':'↻ Teal tier';
+    turnTierButton.setAttribute('aria-label',game.level.fitTile?'Turn the water layer clockwise':'Turn teal water tier clockwise');
+    carriedFish.hidden=!pending;
+    carriedFish.src=pending&&game.level.fitTile?clawPreview:goldFish.src;
+    const wordGoal=document.getElementById('word-goal');
+    wordGoal.hidden=!game.level.fitTile||!!pending||game.state.fitted||won;
+    document.getElementById('cancel-placement').hidden=!pending;
+    const atLaunch=koi.x===game.level.launch.x && koi.y===game.level.launch.y && koi.z===game.level.launch.z;
+    const angle=direction*quarter;
+    for(const button of document.querySelectorAll('#swim button')) {
+      const [x,z]=moves[button.dataset.dir];
+      const dx=Math.round(x*Math.cos(angle)+z*Math.sin(angle));
+      const dz=Math.round(-x*Math.sin(angle)+z*Math.cos(angle));
+      button.classList.toggle('gate-direction',atLaunch&&strong&&!won&&dx===game.level.leap[0]&&dz===game.level.leap[1]);
+    }
+    document.getElementById('swim').hidden=won||!!pending;
+    document.getElementById('tip').textContent=game.state.struck?'The river flows free.':won?game.level.title+' crossed':game.level.upper?upperTip():atLaunch&&strong?'Swim toward the gate or tap it to leap.':pending?(game.level.fitTile?'Tap the glowing dark socket to plug in the claw.':'Drop on a glowing middle-tier pool.')
+      :game.level.fitTile?mirrorHint()
+      :game.level.currentHint?game.level.currentHint
+      :flat()?forged?'Swim along shared water edges in 2D.':'Turn the view. Tap or trace a word from left to right.'
+      :orbitPitch<0&&game.level.story?.underside?game.level.story.underside
+      :eaten?'Drag teal water sideways or press [ / ] to turn the tier.':'Drag to look around · Tap amber or open SHIFT to read.';
+    if(game.level.upper) {
+      const sig=[won,game.state.armed,game.state.opened,game.state.seen,gateReady,koi.y===tier,flat(),atLaunch].join();
+      if(sig!==lastSig) { lastSig=sig; announce(upperHint()); }
+    }
+  }
+  function cancelPlacement() {
+    pending=null;
+    selection=[];
+    announce(game.level.fitTile?'Claw placement cancelled. Spell FIT to claim the claw again.':'Placement cancelled. Read the letters again when ready.');
+    update();
+  }
+  function bridgeHint() {
+    const {launch}=game.level;
+    if(game.route(launch.x,launch.z)) return flat()?'Tap the gold takeoff tile, then leap.':'Open SHIFT to swim to the gold takeoff tile.';
+    return flat()?'Close SHIFT to move the water tier.':'Drag a teal water block sideways to connect the upper ledge.';
+  }
+  function shutterChanged() {
+    if(flat()!==previousFlat) {
+      clearStroke();
+      cancelRoute();
+      cancelDrag();
+      selection=[];
+      const droppedWord=!!pending && !flat();
+      if(!flat()) pending=null;
+      if(flat()&&!game.state.won) cue('shutter');
+      if(!game.state.won) announce(droppedWord?(game.level.fitTile?'Claw placement cancelled. Spell FIT again.':'Shutter closed. No fish was placed.')
+        :game.level.upper?upperHint()
+        :game.level.fitTile?mirrorHint()
+        :game.level.currentHint?game.level.currentHint
+        :game.state.eaten?bridgeHint()
+        :game.state.forged?'Swim to the golden fish.'
+        :flat()?'Read the actual letters from this view. Turn the view if the word is hidden.'
+        :openingLine());
+    }
+    previousFlat=flat();
+    update();
+  }
+  shutter.addEventListener('click',()=>{
+    locked=!flat();
+    held=false;
+    shutterChanged();
+  });
+  document.getElementById('cancel-placement').addEventListener('click',cancelPlacement);
+  function reset() {
+    clearStroke();
+    cancelRoute();
+    game.reset();
+    struckAt=-Infinity;ended=false;lastSig='';held=false;locked=false;previousFlat=false;flash=-1000;jumpAt=-1000;shiftAt=-Infinity;
+    drag=null;direction=0;yaw=orbitYaw=0;pitch=orbitPitch=.43;selection=[];pending=null;swimMotion=null;sliceMotion=null;
+    announce(openingLine());
+    update();
+  }
+  function koiPosition(now=performance.now()) {
+    if(!swimMotion || reduced.matches) return game.state.koi;
+    const t=clamp((now-swimMotion.start)/swimDuration,0,1);
+    if(t===1) { swimMotion=null; return game.state.koi; }
+    const from=swimMotion.from;
+    const to=game.state.koi;
+    return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t};
+  }
+  function manualSwim(dx,dz) {
+    cancelRoute();
+    const angle=direction*quarter;
+    swim(Math.round(dx*Math.cos(angle)+dz*Math.sin(angle)),
+        Math.round(-dx*Math.sin(angle)+dz*Math.cos(angle)));
+  }
+  function swim(dx,dz) {
+    if(game.state.won||game.state.armed||pending) return;
+    const from=koiPosition();
+    const result=game.step(dx,dz,{projection:flat()});
+    if(result==='swam'||result==='ate') swimMotion={from,start:performance.now()};
+    if(result==='ate') {
+      cue('grow');
+      if(game.state.eaten===1) shiftAt=performance.now();
+    }
+    if(result==='victory') {
+      clearedGates.add(game.level.key);
+      jumpAt=performance.now();
+      cue('gate');
+    }
+    const copy={
+      unfitted:'Fit the claw into the socket first.',
+      sealed:'The gate does not stir. It wants to be asked.',
+      'against-current':'The current pushes back. This pool lets go only the way its arrow points.',
+      weak:'The gap needs a leap. Eat the gold fish to gain strength.',
+      blocked:'Stone, not water. The pale links show where pools truly meet.',
+      covered:'From above, only stone lies here.',
+      'depth-blocked':'That water lies at another depth. Flatten the world to cross it.',
+      edge:'You reached the edge.',
+      victory:canEnterTimeGate()?game.level.victory+' A gate through time opens behind you.':game.level.victory
+    };
+    const ledge=game.level.launch;
+    const tile=game.state.koi;
+    if(result==='swam'&&!flat()&&tile.x===ledge.x-1&&tile.z===ledge.z&&tile.y!==ledge.y) {
+      announce('The next water tile is higher. Hold SHIFT to join the two edges.');
+    } else if(result==='ate') {
+      const firstGrowth=game.state.eaten===1 && game.level.story?.growth;
+      announce(firstGrowth?firstGrowth+' '+bridgeHint():'The koi grew stronger. '+bridgeHint());
+    }
+    else if(copy[result]) announce(copy[result]);
+    update();
+    if(result==='swam'&&game.level.fitTile) announce(mirrorHint());
+    return result;
+  }
+  const keyMoves={ArrowUp:moves.up,ArrowDown:moves.down,ArrowLeft:moves.left,ArrowRight:moves.right,w:moves.up,s:moves.down,a:moves.left,d:moves.right};
+  addEventListener('keydown',event=>{
+    const key=event.key.toLowerCase();
+    const movement=keyMoves[event.key]??keyMoves[key];
+    if(key==='shift'&&game.state.armed&&!game.state.struck) {
+      if(!event.repeat) strike();
+    } else if(key==='shift'&&!event.repeat&&!locked) {
+      held=true;
+      shutterChanged();
+    } else if(key==='r') reset();
+    else if(key==='escape') {
+      cancelRoute();
+      cancelDrag();
+      if(game.state.armed&&!game.state.won) {
+        game.state.armed=false;
+        selection=[];
+        announce('Strike cancelled. Read HIT to aim again.');
+        update();
+      } else if(pending) cancelPlacement();
+      else {
+        held=false;locked=false;selection=[];
+        shutterChanged();
+      }
+    } else if(!flat()&&!game.state.won&&!drag&&!event.repeat&&(key==='['||key===']')) {
+      nudgeTier(key===']'?1:-1);
+    } else if(!event.repeat && (key==='q'||key==='e')) turnView(key==='e'?1:-1);
+    else if(movement) { event.preventDefault();manualSwim(...movement); }
+  });
+  function releaseShutter() {
+    if(held) {
+      held=false;
+      shutterChanged();
+    }
+  }
+  addEventListener('keyup',event=>{if(event.key==='Shift') releaseShutter();});
+  addEventListener('blur',()=>{
+    cancelRoute();
+    cancelDrag();
+    releaseShutter();
+  });
+  document.getElementById('reset').addEventListener('click',reset);
+  for(const button of document.querySelectorAll('#swim button')) button.addEventListener('click',()=>manualSwim(...moves[button.dataset.dir]));
+
+  function flatHit(x,y) {
+    return [...targets].reverse().find(tile=>insidePolygon(x,y,tile.points));
+  }
+  function blockHit(x,y) {
+    return [...blockFaces].reverse().find(face=>insidePolygon(x,y,face.points));
+  }
+  function dropFish(hit) {
+    if(!pending || !hit || !game.forge(pending.direction,pending.first,hit.x,hit.z)) {
+      announce(game.level.fitTile?'Tap the glowing dark socket to plug in the claw.':'Choose a glowing middle-tier pool. You can try another tile or cancel.');
+      return;
+    }
+    cue('drop');
+    pending=null;
+    flash=performance.now();
+    announce(game.level.story?.placed||game.level.story?.drop||'The golden fish landed. Swim over to it.');
+    update();
+  }
+  function handleFlatTap(x,y) {
+    const hit=flatHit(x,y);
+    if(pending) dropFish(hit);
+    else if(hit) followRoute(hit.x,hit.z);
+  }
+  function turnTier(turn) {
+    if(flat()||!game.rotateTier(tier,turn)) return;
+    swimMotion=null;
+    const connected=game.route(game.level.launch.x,game.level.launch.z);
+    cue(connected?'bridge':'turn');
+    announce(game.level.upper?(connected?'The currents link at last.':'The river shifts beneath the cube.'):connected?'The launch tile is now connected. Open SHIFT and swim along the route.'
+      :game.level.fitTile?'Keep turning ↻ until the arrow points at the gold takeoff tile.':'The tier turned. Look for a connection to the upper landing.');
+    update();
+  }
+  function nudgeTier(turn) {
+    if(flat()||game.state.won||drag||Math.abs(sliceAngle(performance.now()))>.01) return;
+    turnTier(turn);
+    sliceMotion={from:-turn*quarter,start:performance.now()};
+  }
+  document.getElementById('turn-tier').addEventListener('click',()=>nudgeTier(1));
+  function sliceAngle(now) {
+    if(drag?.kind==='slice') return clamp(drag.offset*.013,-quarter,quarter);
+    if(!sliceMotion||reduced.matches) return 0;
+    const t=clamp((now-sliceMotion.start)/sliceDuration,0,1);
+    if(t===1) { sliceMotion=null; return 0; }
+    return sliceMotion.from*(1-ease(t));
+  }
+  function cancelDrag() {
+    if(drag?.kind==='slice') sliceMotion={from:sliceAngle(performance.now()),start:performance.now()};
+    drag=null;
+  }
+  function startSceneDrag(event) {
+    if(event.button!==0||drag||game.state.won) return;
+    const x=event.clientX,y=event.clientY;
+    cancelRoute();
+    const glyph=event.target.closest('#letters button')?.textContent;
+    const letter=glyph && game.projectedLetters(direction).find(tile=>tile.letter===glyph);
+    const hit=letter?{tier:letter.y,...letter}:flat()?flatHit(x,y):blockHit(x,y);
+    const kind=flat()&&hit ? 'water' : !hit ? 'camera' : hit.tier===tier ? 'slice' : 'fixed';
+    if(kind==='slice'&&Math.abs(sliceAngle(performance.now()))>.01) return;
+    canvas.setPointerCapture(event.pointerId);
+    drag={id:event.pointerId,x,y,offset:0,vertical:0,distance:0,kind,hit,axisChosen:false};
+  }
+  canvas.addEventListener('pointerdown',startSceneDrag);
+  letterLayer.addEventListener('pointerdown',event=>{
+    if(!flat()) startSceneDrag(event);
+  });
+  canvas.addEventListener('pointermove',event=>{
+    if(drag?.id!==event.pointerId) return;
+    drag.offset=event.clientX-drag.x;
+    drag.vertical=event.clientY-drag.y;
+    drag.distance=Math.hypot(drag.offset,drag.vertical);
+    if(!flat()&&!drag.axisChosen&&drag.distance>=7) {
+      drag.axisChosen=true;
+      if(drag.kind==='fixed'||Math.abs(drag.vertical)>Math.abs(drag.offset)) drag.kind='camera';
+    }
+  });
+  function endDrag(event,commit) {
+    if(drag?.id!==event.pointerId) return;
+    const {offset,vertical,distance,kind,hit}=drag;
+    const angle=sliceAngle(performance.now());
+    drag=null;
+    if(commit&&!flat()&&distance<7&&hit) {
+      const tile=game.state.grid.get([hit.x,hit.tier,hit.z].join(','));
+      if(tile?.letter) { locked=true; shutterChanged(); return; }
+      if(tile?.type==='gate'&&game.state.koi.x===game.level.launch.x&&game.state.koi.z===game.level.launch.z) {
+        swim(...game.level.leap);return;
+      }
+    }
+    if(kind==='slice') {
+      const turn=commit&&Math.abs(offset)>25 ? Math.sign(offset) : 0;
+      if(turn) turnTier(turn);
+      sliceMotion={from:angle-turn*quarter,start:performance.now()};
+      if(commit) update();
+    } else if(commit&&kind==='camera'&&!flat()&&distance>3) {
+      orbitYaw-=offset*orbitSpeed();
+      orbitPitch=tiltedPitch(vertical);
+      direction=Math.round(-orbitYaw/quarter);
+      update();
+    } else if(commit&&kind==='camera'&&Math.abs(offset)>25) turnView(Math.sign(offset));
+    else if(commit&&flat()&&distance<9) handleFlatTap(event.clientX,event.clientY);
+  }
+  canvas.addEventListener('pointerup',event=>endDrag(event,true));
+  for(const event of ['pointercancel','lostpointercapture']) canvas.addEventListener(event,ev=>endDrag(ev,false));
+  function resize() {
+    const ratio=Math.min(devicePixelRatio||1,2);
+    w=canvas.clientWidth;h=canvas.clientHeight;
+    canvas.width=w*ratio;canvas.height=h*ratio;
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+  }
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  const topHud=document.querySelector('.tl'), bottomHud=document.querySelector('.bc');
+  const orbitSpeed=()=>w<=640?.022:.012;
+  const tiltedPitch=vertical=>clamp(orbitPitch-vertical*.012,canLookBeneath()?-quarter:.12,quarter);
+  function frame(now) {
+    const destination=flat()?1:0;
+    blend=reduced.matches?destination:blend+(destination-blend)*.17;
+    if(Math.abs(blend-destination)<.001) blend=destination;
+    const orbit=drag?.kind==='camera'?drag:null;
+    const heading=flat()?-direction*quarter-clamp((orbit?.offset??0)*.009,-quarter,quarter)
+      :orbitYaw-(orbit?.offset??0)*orbitSpeed();
+    const elevation=flat()?quarter:tiltedPitch(orbit?.vertical??0);
+    yaw=reduced.matches?heading:yaw+(heading-yaw)*(orbit?1:.19);
+    pitch=reduced.matches?elevation:pitch+(elevation-pitch)*(orbit?1:.19);
+    const te=game.state.struck?(reduced.matches?7:(now-struckAt)/1000):0, fade=te?1-clamp((te-3)/2,0,1):1;
+    river.style.opacity=te?clamp((te-3)/2,0,1):0;gorge.style.opacity=fade;letterLayer.style.opacity=fade;
+    if(game.level.upper&&canLookBeneath()&&!game.state.seen&&!flat()&&pitch<-.9&&!game.state.won) {
+      game.revealAncestor();announce('That crimson crescent... it was never a monster.');update();
+    }
+    ({targets,blockFaces}=drawVoxelPond({
+      ctx,w,h,sceneTop:topHud.offsetTop+topHud.offsetHeight+8,sceneBottom:bottomHud.offsetTop-8,
+      game,now,yaw,pitch,blend,isFlat:flat(),direction,turnAngle:sliceAngle(now),koi:koiPosition(now),
+      sprites,letterButtons,pending,gateReady,jumpAt,shiftAt,showUnderside:canLookBeneath(),reducedMotion:reduced.matches,fade,struck:game.state.struck,te
+    }));
+    if(te) drawVoxelEnding(ctx,w,h,now,te,fade,reduced.matches);
+    if(te>6.5&&!ended) { ended=true;announce('No gates, no grids—only the endless river.'); }
+    requestAnimationFrame(frame);
+  }
+  update();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -8,29 +8,25 @@
 </head>
 <body data-stage="lower">
 <div class="gorge" aria-hidden="true"></div>
+<div id="river" aria-hidden="true"></div>
 <canvas id="scene" aria-label="Voxel pond"></canvas>
 <div id="letters" aria-label="Letter cubes"></div>
 <section class="hud tl" aria-label="Level status">
   <h1 id="chapter-title"></h1>
-  <div class="row"><span id="size" class="tag">Young Koi</span><div><button id="sound" type="button" aria-label="Game sound"></button> <button id="replay-toggle" type="button" aria-expanded="false" aria-controls="replay">Developer replay</button> <button id="reset" type="button">Reset</button></div></div>
+  <div class="row"><span id="size" class="tag">Young Koi</span><div><button id="sound" type="button" aria-label="Game sound"></button> <button id="reset" type="button">Reset</button></div></div>
   <p id="message" role="status"></p>
-  <section id="replay" aria-label="Developer replay" hidden>
-    <div class="row replay-controls">
-      <button id="replay-previous" type="button">Previous</button>
-      <button id="replay-next" type="button">Next</button>
-      <button id="replay-play" type="button">Play</button>
-    </div>
-    <p id="replay-result" role="status"></p>
-    <ol id="replay-steps" start="0" aria-label="Solution steps"></ol>
-  </section>
 </section>
 <section class="hud bc" aria-label="Shutter and movement controls">
+  <button id="time-gate" type="button" class="sh" hidden>Enter the Time Gate</button>
   <button id="next-stage" type="button" hidden></button>
+  <button id="strike" type="button" class="sh" hidden>PRESS [SHIFT] TO STRIKE</button>
   <button id="shutter" class="sh" type="button" aria-pressed="false">HOLD [SHIFT] FOR 2D SHUTTER</button>
   <div id="camera" class="row" aria-label="Turn the view">
     <button id="turn-left" type="button" aria-label="Turn view counterclockwise">↺</button>
     <button id="turn-right" type="button" aria-label="Turn view clockwise">↻</button>
   </div>
+  <span id="word-goal" class="tag" hidden>Spell F-I-T</span>
+  <button id="underside" type="button" aria-pressed="false" hidden>Look beneath</button>
   <button id="turn-tier" type="button" aria-label="Turn teal water tier clockwise">↻ Teal tier</button>
   <p id="tip" class="tip"></p>
   <button id="cancel-placement" type="button" hidden>Cancel placement</button>

@@ -1,56 +1,436 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Koi Shift · Koi Sprites</title>
+<title>Koi Shift · 3D Voxel Sprite Library (Pixel-Crisp)</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:24px;color:#dceffc;background:#0e172b;font:15px system-ui}
-main{max-width:760px;margin:auto}h1{font-size:20px;color:#fff4d2}
-#sprites{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:12px}
-figure{margin:0;padding:12px;text-align:center;border:1px solid #314261;border-radius:12px;background:#0a101e}
-canvas{display:block;width:min(100%,192px);height:auto;margin:auto;image-rendering:pixelated}
-figcaption{margin-top:5px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  min-height:100dvh;
+  background:radial-gradient(circle at 50% 25%,#172947,#0e172b 58%,#080d19);
+  color:#e6eefc;
+  font:14px/1.45 system-ui,-apple-system,sans-serif;
+  padding:20px;
+}
+header{
+  max-width:1120px;margin:0 auto 16px;
+  display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+  background:rgba(10,16,30,.88);border:1px solid #314261;border-radius:14px;padding:14px 18px;
+}
+h1{font-size:17px;color:#fff2be;letter-spacing:.04em}
+.sub{font-size:12px;color:#93a7c8;margin-top:2px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
+  color:#edf3fc;padding:6px 11px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;
+}
+button:hover{border-color:#5ce1e6;background:rgba(92,225,230,.16)}
+button[aria-pressed="true"]{background:rgba(255,207,92,.24);border-color:#ffcf5c;color:#fff2be}
+.grid{
+  max-width:1120px;margin:0 auto;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;
+}
+.card{
+  background:rgba(10,16,30,.9);border:1px solid #2b3b57;border-radius:14px;
+  padding:12px;display:flex;flex-direction:column;gap:8px;
+}
+.card canvas{
+  width:100%;height:175px;display:block;border-radius:10px;
+  background:#09101d;border:1px solid #1e2c44;cursor:grab;
+  image-rendering:pixelated;
+}
+.card-title{font-weight:700;font-size:13px;color:#fff4d2}
+.card-meta{font-size:11.5px;color:#9ab0d1}
+code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:11px;background:rgba(255,255,255,.06);padding:2px 5px;border-radius:5px;color:#a7f3d0;
+}
 </style>
 </head>
 <body>
-<main><h1>Koi Shift · Koi Sprites</h1><div id="sprites"></div></main>
+<header>
+  <div>
+    <h1>Koi Shift · 3D 立方体素材库（原版像素点阵 + 3D 格投影）</h1>
+    <p class="sub">1 格鲤鱼（24×24 点阵）· 5 格龙蛇（120×24 点阵）· 离屏像素点阵整体投射进 3D 立方体格，保持原版萌感</p>
+  </div>
+  <div class="controls">
+    <button id="btn-flat" type="button" aria-pressed="false">2D 快门视角：关</button>
+    <button id="btn-reset-cam" type="button">重置 3D 视角</button>
+  </div>
+</header>
+
+<main id="library-grid" class="grid"></main>
+
 <script>
-// The original SpriteCatalog koi rectangles, drawn upright at the fish's world position.
-function drawKoi(ctx,x,y,unit,kind,phase){
-  const main=['#ef4444','#fb923c','#facc15','#ef4444'][kind];
-  const shade=kind?'#ca8a04':'#b91c1c';
-  const belly=kind?'#fef9c3':'#fecaca';
-  const rect=(a,b,w,h,color)=>{
-    ctx.fillStyle=color;
-    ctx.fillRect(x+(a-11)*unit,y+(b-10)*unit,w*unit,h*unit);
+const VoxelSpriteLibrary = (() => {
+  const UNIT = 4; // 离屏像素放大倍率，保证点阵锐利清晰
+  const TILE_PX = 24 * UNIT; // 1 格 = 96x96 离屏像素
+
+  // 原版 4 种鲤鱼绘制（1 格 = 24x24 逻辑单位）
+  function renderKoiOffscreen(kind, phase) {
+    const c = document.createElement('canvas');
+    c.width = TILE_PX;
+    c.height = TILE_PX;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const main = ['#ef4444', '#fb923c', '#facc15', '#ef4444'][kind ?? 0];
+    const shade = kind ? '#ca8a04' : '#b91c1c';
+    const belly = kind ? '#fef9c3' : '#fecaca';
+    const x = 11 * UNIT;
+    const y = 10 * UNIT;
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x + (a - 11) * UNIT, y + (b - 10) * UNIT, w * UNIT, h * UNIT);
+    };
+
+    rect(11, 2, 4, 4, '#dc2626'); rect(13, 1, 2, 1, '#facc15');
+    rect(2, 8, 5, 8, shade); rect(1, 7, 2, 3, belly); rect(1, 14, 2, 3, belly);
+    rect(6, 6, 13, 12, main); rect(8, 14, 10, 4, belly); rect(10, 5, 5, 2, shade);
+    if (kind === 3) { rect(6, 6, 6, 8, '#facc15'); rect(7, 7, 3, 2, '#fde68a'); }
+    rect(13, 8, 3, 3, '#fff'); rect(15, 9, 1, 1, '#0f172a');
+    rect(17, 8, 3, 3, '#fff'); rect(17, 9, 1, 1, '#0f172a');
+    rect(19, 13, kind >= 2 ? 5 : 3, 1, '#f59e0b'); rect(19, 15, kind >= 2 ? 4 : 2, 1, '#f59e0b');
+
+    // 额心朱砂月牙斑
+    ctx.globalAlpha = Math.max(0.6, phase);
+    for (const [a, b] of [[-1, -1], [-1, 0], [0, 1], [1, 1], [2, 0]]) {
+      rect(15 + a * 0.65, 6.6 + b * 0.65, 0.68, 0.68, '#a61532');
+    }
+    ctx.globalAlpha = 1;
+    return c;
+  }
+
+  // 原版 5 格龙/蛇绘制（5 格 = 120x24 逻辑单位）
+  // state: 0 断角残爪半龙半蛇 | 1 无肢白蛇 | 2 L3抽髓笼白蛇 | 3 真结局玉色白蛇 | 4 假结局僵硬金龙
+  function renderLoongOffscreen(state, phase) {
+    const c = document.createElement('canvas');
+    c.width = 5 * TILE_PX;
+    c.height = TILE_PX;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const bob = Math.round(Math.sin(phase * Math.PI * 2) * 0.6);
+    const rect = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, (b + bob) * UNIT, w * UNIT, h * UNIT);
+    };
+    const rectStatic = (a, b, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(a * UNIT, b * UNIT, w * UNIT, h * UNIT);
+    };
+
+    if (state === 2) {
+      for (let gx = 4; gx <= 116; gx += 12) {
+        rectStatic(gx, 1, 2, 22, '#5c4328');
+        rectStatic(gx + 1, 1, 1, 22, '#8c663e');
+      }
+      rectStatic(2, 1, 116, 2, '#785734');
+      rectStatic(2, 21, 116, 2, '#785734');
+    }
+
+    const palettes = [
+      { head: '#ef4444', body: '#fb923c', tail: '#fde68a', belly: '#fef9c3', shade: '#b91c1c', cheek: '#fda4af', horn: '#facc15' },
+      { head: '#ffffff', body: '#f8fafc', tail: '#e2e8f0', belly: '#cbd5e1', shade: '#94a3b8', cheek: '#fecdd3', horn: null },
+      { head: '#f1f5f9', body: '#e2e8f0', tail: '#cbd5e1', belly: '#94a3b8', shade: '#64748b', cheek: '#fda4af', horn: null },
+      { head: '#ecfdf5', body: '#a7f3d0', tail: '#6ee7b7', belly: '#fefce8', shade: '#34d399', cheek: '#fda4af', horn: '#fde047' },
+      { head: '#eab308', body: '#facc15', tail: '#ca8a04', belly: '#fef08a', shade: '#854d0e', cheek: null,      horn: '#fef08a' }
+    ];
+    const p = palettes[state ?? 0];
+
+    // 5格波浪躯干
+    rect(112, 11, 5, 3, p.tail);
+    rect(105, 10, 8, 5, p.tail);
+    rect(96, 9, 10, 7, p.tail);
+    rect(98, 14, 7, 2, p.belly);
+
+    rect(84, 11, 13, 8, p.body);
+    rect(86, 17, 9, 2, p.belly);
+    rect(73, 12, 12, 8, p.body);
+    rect(75, 18, 9, 2, p.belly);
+
+    rect(60, 9, 14, 9, p.body);
+    rect(62, 16, 10, 2, p.belly);
+    rect(48, 7, 13, 9, p.body);
+    rect(50, 14, 10, 2, p.belly);
+
+    rect(35, 9, 14, 9, p.body);
+    rect(37, 16, 10, 2, p.belly);
+    rect(23, 10, 13, 9, p.head);
+    rect(25, 17, 10, 2, p.belly);
+
+    const finColor = state === 0 || state === 4 ? '#facc15' : p.shade;
+    if (state !== 1 && state !== 2) {
+      for (const fx of [38, 52, 65, 78, 90]) {
+        rect(fx, fx < 60 ? 5 : 8, 3, 2, finColor);
+      }
+    }
+
+    if (state === 0) {
+      rect(29, 18, 4, 3, p.head);
+      rect(27, 20, 2, 2, '#fef08a');
+      rect(30, 20, 2, 2, '#fef08a');
+    } else if (state === 4) {
+      rect(29, 18, 4, 4, '#ca8a04'); rect(27, 21, 5, 2, '#fef08a');
+      rect(76, 19, 4, 4, '#ca8a04'); rect(74, 22, 5, 2, '#fef08a');
+    }
+
+    // Q版大头
+    rect(5, 6, 19, 13, p.head);
+    rect(3, 9, 4, 8, p.head);
+    rect(6, 17, 16, 2, p.belly);
+
+    if (state === 4) {
+      rect(9, 10, 3, 3, '#fef08a');
+      rect(15, 10, 3, 3, '#fef08a');
+    } else {
+      rect(8, 9, 3, 4, '#ffffff');
+      rect(8, 10, 2, 2, '#0f172a');
+      rect(8, 9, 1, 1, '#ffffff');
+      rect(14, 9, 3, 4, '#ffffff');
+      rect(14, 10, 2, 2, '#0f172a');
+      rect(14, 9, 1, 1, '#ffffff');
+      if (p.cheek) {
+        rect(6, 14, 2, 2, p.cheek);
+        rect(17, 14, 2, 2, p.cheek);
+      }
+    }
+
+    if (state === 0 || state === 3 || state === 4) {
+      const whisker = state === 3 ? '#fef08a' : '#f59e0b';
+      rect(1, 13, 3, 1, whisker);
+      rect(0, 14, 2, 2, whisker);
+    }
+
+    if (state === 0) {
+      rect(16, 2, 2, 4, p.horn);
+      rect(17, 1, 2, 1, '#fef08a');
+      rect(20, 4, 2, 2, p.horn);
+      rect(20, 3, 2, 1, '#991b1b');
+    } else if (state === 3) {
+      rect(16, 3, 2, 3, p.horn);
+      rect(20, 3, 2, 3, p.horn);
+    } else if (state === 4) {
+      rect(16, 1, 2, 5, p.horn);
+      rect(20, 1, 2, 5, p.horn);
+    }
+
+    // 额心朱砂月牙斑（与小鲤鱼同频闪烁）
+    if (state !== 4) {
+      ctx.globalAlpha = Math.max(0.6, phase);
+      for (const [ca, cb] of [[-1, -1], [-1, 0], [0, 1], [1, 1], [2, 0]]) {
+        rect(11.5 + ca * 0.85, 7.2 + cb * 0.85, 0.9, 0.9, '#be123c');
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    if (state === 2) {
+      for (let gx = 10; gx <= 110; gx += 20) {
+        rectStatic(gx, 1, 2, 22, '#92400e');
+      }
+      ctx.globalAlpha = 0.55 + 0.25 * Math.sin(phase * Math.PI * 4);
+      rectStatic(10, 0, 4, 7, '#facc15');
+      rectStatic(11, 0, 2, 7, '#fef9c3');
+      ctx.globalAlpha = 1;
+    }
+
+    return c;
+  }
+
+  // 将整张像素画布整体投射进 3D 格子位置 (x, y, z)，占 tiles 个格宽
+  function emitSpriteIn3D(offscreen, x, y, z, tiles, ctx3d, opts = {}) {
+    const { ctx, project, scale, isFlat, reducedMotion } = ctx3d;
+    const pt = project(x, y, z);
+    const w = tiles * scale * pt.zoom * (opts.sizeMul ?? 1);
+    const h = 1 * scale * pt.zoom * (opts.sizeMul ?? 1);
+    const lift = opts.lift ?? 0;
+    const alpha = opts.alpha ?? (isFlat ? 0.82 : 1);
+
+    return [{
+      depth: pt.depth + (opts.depthBias ?? 0.35),
+      alpha,
+      paint() {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        if (opts.flipX) {
+          ctx.translate(pt.x, pt.y - lift);
+          ctx.scale(-1, 1);
+          ctx.drawImage(offscreen, -w * 0.5, -h * 0.5, w, h);
+        } else {
+          ctx.drawImage(offscreen, pt.x - w * 0.5, pt.y - h * 0.5 - lift, w, h);
+        }
+        ctx.restore();
+      }
+    }];
+  }
+
+  // 关卡统一调用入口：
+  // spec: { type: 'koi' | 'loong', x, y, z, kind?, state?, flipX?, lift?, sizeMul? }
+  function emit(spec, ctx3d) {
+    const pulsePhase = ctx3d.reducedMotion ? 1 : (0.6 + 0.4 * Math.sin(ctx3d.phase * Math.PI * 2));
+    if (spec.type === 'koi') {
+      const img = renderKoiOffscreen(spec.kind ?? 0, pulsePhase);
+      return emitSpriteIn3D(img, spec.x, spec.y, spec.z, 1, ctx3d, {
+        flipX: spec.flipX,
+        lift: spec.lift ?? 0,
+        sizeMul: spec.sizeMul ?? 1.05,
+        depthBias: spec.depthBias ?? 0.42
+      });
+    }
+    if (spec.type === 'loong') {
+      const img = renderLoongOffscreen(spec.state ?? 0, pulsePhase);
+      return emitSpriteIn3D(img, spec.x, spec.y, spec.z, 5, ctx3d, {
+        flipX: spec.flipX,
+        lift: spec.lift ?? 0,
+        sizeMul: spec.sizeMul ?? 1.0,
+        depthBias: spec.depthBias ?? 0.25
+      });
+    }
+    return [];
+  }
+
+  return { emit, renderKoiOffscreen, renderLoongOffscreen };
+})();
+
+
+/* =========================================================================
+ * 陈列测试台：展示 4 种原版可爱鲤鱼（各1格）与 5 种龙蛇状态（各5格）在 3D 格子中的效果
+ * ========================================================================= */
+const DEMO_CARDS = [
+  { title: '鲤鱼 · 初始小鲤鱼 (1格)', code: "{ type:'koi', kind:0, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 0, x: 0, y: 0, z: 0 }, cols: 1 },
+  { title: '鲤鱼 · L1 金鳞 (1格)', code: "{ type:'koi', kind:1, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 1, x: 0, y: 0, z: 0 }, cols: 1 },
+  { title: '鲤鱼 · L2 龙须 (1格)', code: "{ type:'koi', kind:2, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 2, x: 0, y: 0, z: 0 }, cols: 1 },
+  { title: '鲤鱼 · 真结局半金 (1格)', code: "{ type:'koi', kind:3, x:0, y:0, z:0 }", spec: { type: 'koi', kind: 3, x: 0, y: 0, z: 0 }, cols: 1 },
+  { title: '龙蛇 · 断角残爪半龙半蛇 (5格)', code: "{ type:'loong', state:0, x:2, y:0, z:0 }", spec: { type: 'loong', state: 0, x: 2, y: 0, z: 0 }, cols: 5 },
+  { title: '龙蛇 · 无肢白蛇 (5格)', code: "{ type:'loong', state:1, x:2, y:0, z:0 }", spec: { type: 'loong', state: 1, x: 2, y: 0, z: 0 }, cols: 5 },
+  { title: '龙蛇 · L3 抽髓笼白蛇 (5格)', code: "{ type:'loong', state:2, x:2, y:0, z:0 }", spec: { type: 'loong', state: 2, x: 2, y: 0, z: 0 }, cols: 5 },
+  { title: '龙蛇 · 真结局玉色白蛇 (5格)', code: "{ type:'loong', state:3, x:2, y:0, z:0 }", spec: { type: 'loong', state: 3, x: 2, y: 0, z: 0 }, cols: 5 },
+  { title: '龙蛇 · 假结局僵硬金龙 (5格)', code: "{ type:'loong', state:4, x:2, y:0, z:0 }", spec: { type: 'loong', state: 4, x: 2, y: 0, z: 0 }, cols: 5 }
+];
+
+let isFlat = false;
+let yaw = 0.18;
+let pitch = 0.42;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const btnFlat = document.getElementById('btn-flat');
+const btnReset = document.getElementById('btn-reset-cam');
+btnFlat.addEventListener('click', () => {
+  isFlat = !isFlat;
+  btnFlat.setAttribute('aria-pressed', String(isFlat));
+  btnFlat.textContent = `2D 快门视角：${isFlat ? '开' : '关'}`;
+});
+btnReset.addEventListener('click', () => { yaw = 0.18; pitch = 0.42; });
+
+const gridEl = document.getElementById('library-grid');
+const cards = DEMO_CARDS.map(item => {
+  const card = document.createElement('article');
+  card.className = 'card';
+  const canvas = document.createElement('canvas');
+  const title = document.createElement('div');
+  title.className = 'card-title';
+  title.textContent = item.title;
+  const meta = document.createElement('div');
+  meta.className = 'card-meta';
+  meta.innerHTML = `<code>${item.code}</code>`;
+  card.append(canvas, title, meta);
+  gridEl.append(card);
+
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    yaw += (e.clientX - drag.x) * 0.01;
+    pitch = Math.max(0.12, Math.min(Math.PI / 2, pitch - (e.clientY - drag.y) * 0.01));
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('pointercancel', () => { drag = null; });
+
+  return { canvas, item };
+});
+
+function drawCard(card, now) {
+  const { canvas, item } = card;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth || 260;
+  const h = canvas.clientHeight || 175;
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const blend = isFlat ? 1 : 0;
+  const curYaw = isFlat ? 0 : yaw;
+  const curPitch = isFlat ? Math.PI / 2 : pitch;
+  const cosY = Math.cos(curYaw), sinY = Math.sin(curYaw);
+  const cosP = Math.cos(curPitch), sinP = Math.sin(curPitch);
+  const cols = item.cols;
+  const scale = Math.min(w / (cols + 1.2), h * 0.52);
+  const cx = w * 0.5;
+  const cy = h * 0.55;
+
+  const project = (x, y, z) => {
+    const dx = x - (cols - 1) * 0.5;
+    const dy = y * (1 - blend * 0.85);
+    const dz = z;
+    const fwd = dz * cosY - dx * sinY;
+    const depth = fwd * cosP + dy * sinP;
+    return {
+      x: cx + (dx * cosY + dz * sinY) * scale,
+      y: cy + (fwd * sinP - dy * cosP) * scale,
+      depth,
+      zoom: 1
+    };
   };
-  rect(11,2,4,4,'#dc2626');rect(13,1,2,1,'#facc15');
-  rect(2,8,5,8,shade);rect(1,7,2,3,belly);rect(1,14,2,3,belly);
-  rect(6,6,13,12,main);rect(8,14,10,4,belly);rect(10,5,5,2,shade);
-  if(kind===3){rect(6,6,6,8,'#facc15');rect(7,7,3,2,'#fde68a');}
-  rect(13,8,3,3,'#fff');rect(15,9,1,1,'#0f172a');
-  rect(17,8,3,3,'#fff');rect(17,9,1,1,'#0f172a');
-  rect(19,13,kind>=2?5:3,1,'#f59e0b');rect(19,15,kind>=2?4:2,1,'#f59e0b');
-  ctx.globalAlpha=Math.max(.6,phase);
-  for(const [a,b] of [[-1,-1],[-1,0],[0,1],[1,1],[2,0]])rect(15+a*.65,6.6+b*.65,.68,.68,'#a61532');
-  ctx.globalAlpha=1;
+
+  const queue = [];
+  // 1格或5格底板方格，直观对齐格子宽度
+  for (let gx = 0; gx < cols; gx++) {
+    const p0 = project(gx - 0.48, -0.35, -0.48);
+    const p1 = project(gx + 0.48, -0.35, -0.48);
+    const p2 = project(gx + 0.48, -0.35,  0.48);
+    const p3 = project(gx - 0.48, -0.35,  0.48);
+    queue.push({
+      depth: (p0.depth + p2.depth) * 0.5 - 0.5,
+      alpha: 0.9,
+      paint() {
+        ctx.beginPath();
+        [p0, p1, p2, p3].forEach((pt, idx) => idx ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y));
+        ctx.closePath();
+        ctx.fillStyle = gx % 2 === 0 ? '#16243d' : '#1b2c4a';
+        ctx.fill();
+        ctx.strokeStyle = '#33486b';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    });
+  }
+
+  const phase = (now / 1600) % 1;
+  const ctx3d = { ctx, project, scale, phase, isFlat, blend, reducedMotion };
+  queue.push(...VoxelSpriteLibrary.emit(item.spec, ctx3d));
+
+  queue.sort((a, b) => a.depth - b.depth);
+  for (const job of queue) {
+    ctx.globalAlpha = job.alpha;
+    job.paint();
+  }
+  ctx.globalAlpha = 1;
 }
 
-const labels=['Initial koi','L1 · Golden scales','L2 · Loong whiskers','True ending · Half-gold'];
-const gallery=document.querySelector('#sprites');
-labels.forEach((label,kind)=>{
-  const figure=document.createElement('figure');
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=192;
-  canvas.setAttribute('aria-hidden','true');
-  drawKoi(canvas.getContext('2d'),88,96,8,kind,1);
-  const caption=document.createElement('figcaption');
-  caption.textContent=label;
-  figure.append(canvas,caption);
-  gallery.append(figure);
-});
+function loop(now) {
+  for (const card of cards) drawCard(card, now);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
