@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koi Shift · Koi Sprites</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px;color:#dceffc;background:#0e172b;font:15px system-ui}
+main{max-width:760px;margin:auto}h1{font-size:20px;color:#fff4d2}
+#sprites{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:12px}
+figure{margin:0;padding:12px;text-align:center;border:1px solid #314261;border-radius:12px;background:#0a101e}
+canvas{display:block;width:min(100%,192px);height:auto;margin:auto;image-rendering:pixelated}
+figcaption{margin-top:5px}
+</style>
+</head>
+<body>
+<main><h1>Koi Shift · Koi Sprites</h1><div id="sprites"></div></main>
+<script>
+// The original SpriteCatalog koi rectangles, drawn upright at the fish's world position.
+function drawKoi(ctx,x,y,unit,kind,phase){
+  const main=['#ef4444','#fb923c','#facc15','#ef4444'][kind];
+  const shade=kind?'#ca8a04':'#b91c1c';
+  const belly=kind?'#fef9c3':'#fecaca';
+  const rect=(a,b,w,h,color)=>{
+    ctx.fillStyle=color;
+    ctx.fillRect(x+(a-11)*unit,y+(b-10)*unit,w*unit,h*unit);
+  };
+  rect(11,2,4,4,'#dc2626');rect(13,1,2,1,'#facc15');
+  rect(2,8,5,8,shade);rect(1,7,2,3,belly);rect(1,14,2,3,belly);
+  rect(6,6,13,12,main);rect(8,14,10,4,belly);rect(10,5,5,2,shade);
+  if(kind===3){rect(6,6,6,8,'#facc15');rect(7,7,3,2,'#fde68a');}
+  rect(13,8,3,3,'#fff');rect(15,9,1,1,'#0f172a');
+  rect(17,8,3,3,'#fff');rect(17,9,1,1,'#0f172a');
+  rect(19,13,kind>=2?5:3,1,'#f59e0b');rect(19,15,kind>=2?4:2,1,'#f59e0b');
+  ctx.globalAlpha=Math.max(.6,phase);
+  for(const [a,b] of [[-1,-1],[-1,0],[0,1],[1,1],[2,0]])rect(15+a*.65,6.6+b*.65,.68,.68,'#a61532');
+  ctx.globalAlpha=1;
+}
+
+const labels=['Initial koi','L1 · Golden scales','L2 · Loong whiskers','True ending · Half-gold'];
+const gallery=document.querySelector('#sprites');
+labels.forEach((label,kind)=>{
+  const figure=document.createElement('figure');
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=192;
+  canvas.setAttribute('aria-hidden','true');
+  drawKoi(canvas.getContext('2d'),88,96,8,kind,1);
+  const caption=document.createElement('figcaption');
+  caption.textContent=label;
+  figure.append(canvas,caption);
+  gallery.append(figure);
+});
+</script>
+</body>
+</html>
