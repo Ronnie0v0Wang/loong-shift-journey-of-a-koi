@@ -1,4 +1,5 @@
 # Koi Shift: The Three Gates
+<img width="1672" height="941" alt="koi shift" src="https://github.com/user-attachments/assets/1d96e497-eb66-4961-831f-02fcfdd396f9" />
 
 The river used to reach the reeds. Now their roots are dry, and a little koi can see the mud where it once swam.
 
