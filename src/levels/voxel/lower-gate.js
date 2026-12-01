@@ -1,18 +1,19 @@
 const lowerGateStage = {
   key:'lower',
   title:'Lower Gate',
-  opening:'The reed roots lie bare. Our ancestor leaped the stone and became the sky. The little koi needs FISH to climb the falls.',
+  chapter:"The river has fallen below the reeds. The young koi follows a cloud reflected upstream. Its ancestor once leaped these falls and brought rain.",
+  opening:'Find FISH in the amber stones. The koi needs strength to climb the falls.',
   victory:'You crossed the Lower Gate! A reed leaf spins in the pool above.',
   story:{
+    flatten:'Through the SHIFT shutter, pools at different heights touch in the reflection. The koi can swim across joined edges.',
+    turn:'The ↻ marks the loose water layer. Turn it to bring the pools together.',
     drop:'A gold minnow splashes into the pool. Swim over to it.',
-    growth:'A golden scale drifts down—a blessing from above.',
-    underside:'A tail lies beneath the stone.'
+    growth:'A golden scale drifts down—a blessing from above.'
   },
   art:{
     grownKoi:1,
     props:[
       {type:'torrent',x:3,y:2,z:4,sizeMul:.82},
-      {type:'stone',x:3,y:0,z:0,sizeMul:.67},
       {type:'reeds',x:0,y:.36,z:0,sizeMul:.78},
       {type:'reeds',x:0,y:.36,z:3,sizeMul:.62}
     ],
@@ -41,11 +42,12 @@ const lowerGateStage = {
 
 lowerGateStage.returnStage={
   ...lowerGateStage,
-  opening:'The falls roar just as before. Look beneath the pond, then see what changes when you feed.',
+  opening:'The Time Gate returns you to the same falls. Look beneath the pond before you feed.',
   victory:'The koi clears the Lower Gate again. Its new scales shine, but the tail below has grown dim.',
   story:{
     ...lowerGateStage.story,
-    growth:'Your scales turn gold. Something beneath the pond goes still.',
-    underside:'The tail below changes when the koi grows. Look before and after feeding.'
+    growth:'Your scales turn gold. Look beneath again to see what the gift cost.',
+    underside:'A golden Loong tail stirs beneath the pond.',
+    undersideAfter:'The tail has shrunk and lost its gold. The scales you gained came from the ancestor.'
   }
 };

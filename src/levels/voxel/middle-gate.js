@@ -1,7 +1,8 @@
 const middleGateStage = {
   key:'middle',
   title:'Middle Gate',
-  opening:'A gap cuts off the current. Find FIT among the amber stones.',
+  chapter:"A reed leaf passes the koi twice. At the Middle Gate, the current curls back through a broken water mirror.",
+  opening:'Find FIT in the amber stones to mend the broken waterway.',
   victory:'You crossed the Middle Gate! The current releases you into still water. Thunder rolls above the last gate.',
   currentHint:'Arrows show the exit direction of each current tile. Turn the tier with the koi aboard.',
   startsGrown:true,
@@ -26,6 +27,8 @@ const middleGateStage = {
   wordDirection:0,
   fitTile:[1,1,2,[-1,0]],
   story:{
+    flatten:'From above, the banks meet at their edges. Find FIT to mend the gap in the mirror.',
+    current:'The reed leaf can leave the eddy only where the arrow points. The koi must follow it.',
     find:'Step 1/5 · Turn the view (↺ ↻) until F, I, T sit side by side from left to right.',
     fit:'Step 2/5 · You forged a loong claw – the missing piece of the river. Tap the glowing dark socket (the gap) to plug it in.',
     placed:'Step 3/5 · Claw fitted, the river flows again. Now swim onto the raised blue water layer: tap a pool with a cyan glow.',
@@ -38,10 +41,11 @@ const middleGateStage = {
 
 middleGateStage.returnStage={
   ...middleGateStage,
-  opening:'The same gap cuts off the current. Watch the water mirror when you spell FIT again.',
+  victory:'The repaired current carries you through the Middle Gate. The serpent stays behind as thunder rolls upstream.',
+  opening:'The same reed leaf circles the same gap. This time, watch the ancestor in the mirror when you spell FIT.',
   story:{
     ...middleGateStage.story,
-    fit:'Your whiskers glow as the ancestor loses its claw and becomes a white serpent. Tap the glowing socket to place the claw.'
+    reflection:'As your whiskers grow, the ancestor loses its claw and becomes a white serpent. The claw in your hand came from the mirror.'
   },
   art:{
     ...middleGateStage.art,

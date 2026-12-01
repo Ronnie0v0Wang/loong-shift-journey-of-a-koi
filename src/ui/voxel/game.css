@@ -65,3 +65,30 @@ body.crossed .bc .tip{color:inherit;font-size:15px;letter-spacing:.08em}
 #strike{border-color:#ffcf5c;background:linear-gradient(135deg,#ffcf5c,#e59824);color:#161003;padding:8px 15px;font-size:12px}
 #turn-tier{color:#c3fff4;background:#164e48;border-color:#76dcca}
 @media (prefers-reduced-motion: reduce){#river{animation:none}}
+#chapter-story{margin-top:7px;max-height:min(20dvh,142px);overflow:auto;font-size:12px}
+#chapter-story summary{color:#ffe0a2;cursor:pointer;font-weight:650}
+#chapter-narrative{color:#c3d6e8}
+#chapter-discoveries p{border-left:2px solid #b69253;padding-left:7px;color:#ffe1a3}
+.clue{margin-top:8px;padding-top:6px;border-top:1px solid #314261}
+.clue-label{font-size:11px;font-weight:700;color:#9be0e6}
+.clue #message{margin-top:2px;font-size:13px}
+
+/* Keep controls shallow so the pond can fill the viewport between them. */
+.tl{padding:7px 10px}
+.bc{padding:7px 10px;bottom:8px}
+#chapter-story{margin-top:4px;max-height:min(14dvh,100px)}
+.clue{margin-top:4px;padding-top:4px}
+#swim:not([hidden]){margin-top:4px}
+@media (max-width:640px){
+ .tl{inset:5px 6px auto}
+ .bc{bottom:5px;max-width:calc(100vw - 12px)}
+ #camera button,.sh{min-height:36px}
+ #swim button{min-height:38px}
+ #turn-tier,#underside,#cancel-placement{min-height:32px}
+ .clue #message{font-size:12px}
+}
+@media (min-width:1000px) and (min-height:480px){
+ .tl{width:clamp(210px,21vw,290px)}
+ .bc{top:14px;right:14px;bottom:auto;left:auto;transform:none;width:clamp(210px,21vw,290px)}
+ #chapter-story{max-height:min(35dvh,230px)}
+}

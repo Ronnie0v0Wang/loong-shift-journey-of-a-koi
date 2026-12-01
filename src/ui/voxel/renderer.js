@@ -18,18 +18,28 @@ const materials={
   letter: ['#ffd477','#ae6e24','#d7973f','#ffeab1']
 };
 const cubeDepth=.90;
-function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,isFlat,
+function drawVoxelPond({ctx,w,h,sceneLeft,sceneRight,sceneTop,sceneBottom,game,now,yaw,pitch,blend,isFlat,
     direction,turnAngle,koi,sprites,letterButtons,pending,gateReady,jumpAt,shiftAt,showUnderside,reducedMotion,fade=1,struck=false,te=0}) {
   const tier=game.level.turningTier;
   const a=yaw;
   const b=pitch;
   const c=Math.cos(a),s=Math.sin(a),p=Math.cos(b),q=Math.sin(b);
 
-  const available=Math.max(120,sceneBottom-sceneTop);
-  const scale=Math.min(w*.134,available*.126);
-  const centerX=w*.50;
-  const centerY=sceneTop+available*.57;
-  const rowY=Math.max(sceneTop+scale*.48,centerY-scale*3);
+  // Fit the projected board and letter row between the two HUD panels.
+  const extent=(game.size-1)/2+.53;
+  const halfWidth=extent*(Math.abs(c)+Math.abs(s));
+  const planeHeight=halfWidth*Math.abs(q);
+  const bottom=showUnderside&&pitch<0?-1.55:-.90;
+  const yEdges=[bottom,3.35].map(y=>(1.4-y*(1-blend))*p);
+  const top=Math.min(...yEdges)-planeHeight-blend*(game.level.letters.length?1.12:0);
+  const low=Math.max(...yEdges)+planeHeight;
+  const mirrorSpace=game.level.art?.reflection&&c<0?(1-blend)*36:0;
+  const spaceTop=sceneTop+mirrorSpace;
+  const available=Math.max(32,sceneBottom-spaceTop);
+  const scale=Math.min((sceneRight-sceneLeft-18)/(2*halfWidth),available/(low-top));
+  const centerX=(sceneLeft+sceneRight)/2;
+  const centerY=spaceTop+(available-(top+low)*scale)/2;
+  const rowY=centerY+(top+.51)*scale;
   const [leapX,leapZ]=game.level.leap;
   const vx=leapX*c+leapZ*s, vz=leapZ*c-leapX*s;
   const leapArrow=Math.abs(vx)>Math.abs(vz) ? vx>0?'→':'←' : vz>0?'↓':'↑';
@@ -152,6 +162,18 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     if(alpha>.005) cube(placed.x,top,placed.z,material,y===tier?turnAngle:0,{tier:y,x,z});
     offsetX=offsetY=0;
     if(tile.letter) continue;
+    if(y===tier && (tile.type==='water'||tile.type==='socket') && !isFlat && blend<.35) {
+      const pin=project(placed.x-.29,top+.035,placed.z-.29);
+      queue.push({depth:pin.depth+.9,alpha:1,paint(){
+        const radius=Math.max(6,scale*.113);
+        ctx.beginPath();ctx.arc(pin.x,pin.y,radius,0,Math.PI*2);
+        ctx.fillStyle='#153650';ctx.fill();
+        ctx.strokeStyle='#ffdc87';ctx.lineWidth=1.2;ctx.stroke();
+        ctx.font=`bold ${radius*1.52}px system-ui`;
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillStyle='#ffdc87';ctx.fillText('↻',pin.x,pin.y);
+      }});
+    }
     const open=game.currentExit(x,y,z,isFlat);
     const flow=open||(game.level.upper&&(tile.type==='water'||tile.type==='launch')&&tile.flow?tile.flow:null);
     if(flow) {

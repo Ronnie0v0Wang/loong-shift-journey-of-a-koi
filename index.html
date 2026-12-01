@@ -72,9 +72,36 @@ body.crossed .bc .tip{color:inherit;font-size:15px;letter-spacing:.08em}
 #strike{border-color:#ffcf5c;background:linear-gradient(135deg,#ffcf5c,#e59824);color:#161003;padding:8px 15px;font-size:12px}
 #turn-tier{color:#c3fff4;background:#164e48;border-color:#76dcca}
 @media (prefers-reduced-motion: reduce){#river{animation:none}}
+#chapter-story{margin-top:7px;max-height:min(20dvh,142px);overflow:auto;font-size:12px}
+#chapter-story summary{color:#ffe0a2;cursor:pointer;font-weight:650}
+#chapter-narrative{color:#c3d6e8}
+#chapter-discoveries p{border-left:2px solid #b69253;padding-left:7px;color:#ffe1a3}
+.clue{margin-top:8px;padding-top:6px;border-top:1px solid #314261}
+.clue-label{font-size:11px;font-weight:700;color:#9be0e6}
+.clue #message{margin-top:2px;font-size:13px}
+
+/* Keep controls shallow so the pond can fill the viewport between them. */
+.tl{padding:7px 10px}
+.bc{padding:7px 10px;bottom:8px}
+#chapter-story{margin-top:4px;max-height:min(14dvh,100px)}
+.clue{margin-top:4px;padding-top:4px}
+#swim:not([hidden]){margin-top:4px}
+@media (max-width:640px){
+ .tl{inset:5px 6px auto}
+ .bc{bottom:5px;max-width:calc(100vw - 12px)}
+ #camera button,.sh{min-height:36px}
+ #swim button{min-height:38px}
+ #turn-tier,#underside,#cancel-placement{min-height:32px}
+ .clue #message{font-size:12px}
+}
+@media (min-width:1000px) and (min-height:480px){
+ .tl{width:clamp(210px,21vw,290px)}
+ .bc{top:14px;right:14px;bottom:auto;left:auto;transform:none;width:clamp(210px,21vw,290px)}
+ #chapter-story{max-height:min(35dvh,230px)}
+}
 </style>
 </head>
-<body data-stage="lower">
+<body data-debug-enabled="true">
 <div class="gorge" aria-hidden="true"></div>
 <div id="river" aria-hidden="true"></div>
 <canvas id="scene" aria-label="Voxel pond"></canvas>
@@ -82,7 +109,12 @@ body.crossed .bc .tip{color:inherit;font-size:15px;letter-spacing:.08em}
 <section class="hud tl" aria-label="Level status">
   <h1 id="chapter-title"></h1>
   <div class="row"><span id="size" class="tag">Young Koi</span><div><button id="sound" type="button" aria-label="Game sound"></button> <button id="reset" type="button">Reset</button></div></div>
-  <p id="message" role="status"></p>
+  <details id="chapter-story" open>
+    <summary>Story</summary>
+    <p id="chapter-narrative"></p>
+    <div id="chapter-discoveries" aria-live="polite"></div>
+  </details>
+  <div class="clue"><span class="clue-label">Clue</span><p id="message" role="status"></p></div>
 </section>
 <section class="hud bc" aria-label="Shutter and movement controls">
   <button id="time-gate" type="button" class="sh" hidden>Enter the Time Gate</button>
@@ -796,18 +828,19 @@ const VoxelPropLibrary = (() => {
 const lowerGateStage = {
   key:'lower',
   title:'Lower Gate',
-  opening:'The reed roots lie bare. Our ancestor leaped the stone and became the sky. The little koi needs FISH to climb the falls.',
+  chapter:"The river has fallen below the reeds. The young koi follows a cloud reflected upstream. Its ancestor once leaped these falls and brought rain.",
+  opening:'Find FISH in the amber stones. The koi needs strength to climb the falls.',
   victory:'You crossed the Lower Gate! A reed leaf spins in the pool above.',
   story:{
+    flatten:'Through the SHIFT shutter, pools at different heights touch in the reflection. The koi can swim across joined edges.',
+    turn:'The ↻ marks the loose water layer. Turn it to bring the pools together.',
     drop:'A gold minnow splashes into the pool. Swim over to it.',
-    growth:'A golden scale drifts down—a blessing from above.',
-    underside:'A tail lies beneath the stone.'
+    growth:'A golden scale drifts down—a blessing from above.'
   },
   art:{
     grownKoi:1,
     props:[
       {type:'torrent',x:3,y:2,z:4,sizeMul:.82},
-      {type:'stone',x:3,y:0,z:0,sizeMul:.67},
       {type:'reeds',x:0,y:.36,z:0,sizeMul:.78},
       {type:'reeds',x:0,y:.36,z:3,sizeMul:.62}
     ],
@@ -836,12 +869,13 @@ const lowerGateStage = {
 
 lowerGateStage.returnStage={
   ...lowerGateStage,
-  opening:'The falls roar just as before. Look beneath the pond, then see what changes when you feed.',
+  opening:'The Time Gate returns you to the same falls. Look beneath the pond before you feed.',
   victory:'The koi clears the Lower Gate again. Its new scales shine, but the tail below has grown dim.',
   story:{
     ...lowerGateStage.story,
-    growth:'Your scales turn gold. Something beneath the pond goes still.',
-    underside:'The tail below changes when the koi grows. Look before and after feeding.'
+    growth:'Your scales turn gold. Look beneath again to see what the gift cost.',
+    underside:'A golden Loong tail stirs beneath the pond.',
+    undersideAfter:'The tail has shrunk and lost its gold. The scales you gained came from the ancestor.'
   }
 };
 
@@ -849,7 +883,8 @@ lowerGateStage.returnStage={
 const middleGateStage = {
   key:'middle',
   title:'Middle Gate',
-  opening:'A gap cuts off the current. Find FIT among the amber stones.',
+  chapter:"A reed leaf passes the koi twice. At the Middle Gate, the current curls back through a broken water mirror.",
+  opening:'Find FIT in the amber stones to mend the broken waterway.',
   victory:'You crossed the Middle Gate! The current releases you into still water. Thunder rolls above the last gate.',
   currentHint:'Arrows show the exit direction of each current tile. Turn the tier with the koi aboard.',
   startsGrown:true,
@@ -874,6 +909,8 @@ const middleGateStage = {
   wordDirection:0,
   fitTile:[1,1,2,[-1,0]],
   story:{
+    flatten:'From above, the banks meet at their edges. Find FIT to mend the gap in the mirror.',
+    current:'The reed leaf can leave the eddy only where the arrow points. The koi must follow it.',
     find:'Step 1/5 · Turn the view (↺ ↻) until F, I, T sit side by side from left to right.',
     fit:'Step 2/5 · You forged a loong claw – the missing piece of the river. Tap the glowing dark socket (the gap) to plug it in.',
     placed:'Step 3/5 · Claw fitted, the river flows again. Now swim onto the raised blue water layer: tap a pool with a cyan glow.',
@@ -886,10 +923,11 @@ const middleGateStage = {
 
 middleGateStage.returnStage={
   ...middleGateStage,
-  opening:'The same gap cuts off the current. Watch the water mirror when you spell FIT again.',
+  victory:'The repaired current carries you through the Middle Gate. The serpent stays behind as thunder rolls upstream.',
+  opening:'The same reed leaf circles the same gap. This time, watch the ancestor in the mirror when you spell FIT.',
   story:{
     ...middleGateStage.story,
-    fit:'Your whiskers glow as the ancestor loses its claw and becomes a white serpent. Tap the glowing socket to place the claw.'
+    reflection:'As your whiskers grow, the ancestor loses its claw and becomes a white serpent. The claw in your hand came from the mirror.'
   },
   art:{
     ...middleGateStage.art,
@@ -900,9 +938,14 @@ middleGateStage.returnStage={
 // levels/voxel/upper-gate.js
 const upperStage={
   key:'upper',title:'Upper Gate',upper:true,
-  opening:'The last gate hangs sealed in the thunder. Something here is written in stone.',
+  chapter:"Thunder rolls above the last seal. The rain the reed beds are waiting for gathers beyond the golden gate.",
+  opening:'Read SHIFT in the amber stones to open the seal.',
   victory:'The Shift is complete; Heaven allows only one loong.',
   currentHint:'The current will not carry you there. Perhaps the river only needs turning.',
+  story:{
+    flatten:'In the shutter, separate pools meet at their edges. Follow the arrows to find where the river can carry you.',
+    current:'The current carries the koi only through the arrowed edge. Turn the ↻ layer to point it at the next pool.'
+  },
   startsGrown:true,sealed:true,
   words:[{w:'SHIFT',dir:2}],
   art:{grownKoi:2,
@@ -919,7 +962,11 @@ const upperStage={
 
 upperStage.returnStage={
   ...upperStage,
-  opening:'The gate is sealed again. Look beneath the cube before you choose how to cross.',
+  opening:'The seal is back. The tail and claw you found belonged to someone. Look beneath the cube to learn who.',
+  story:{
+    ...upperStage.story,
+    recognition:'Your crescent matches the captive serpent. The tail and claw came from your ancestor. The beam is still drawing power into the pearl.'
+  },
   words:[...upperStage.words,{w:'HIT',dir:1}]
 };
 
@@ -1210,18 +1257,28 @@ const materials={
   letter: ['#ffd477','#ae6e24','#d7973f','#ffeab1']
 };
 const cubeDepth=.90;
-function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,isFlat,
+function drawVoxelPond({ctx,w,h,sceneLeft,sceneRight,sceneTop,sceneBottom,game,now,yaw,pitch,blend,isFlat,
     direction,turnAngle,koi,sprites,letterButtons,pending,gateReady,jumpAt,shiftAt,showUnderside,reducedMotion,fade=1,struck=false,te=0}) {
   const tier=game.level.turningTier;
   const a=yaw;
   const b=pitch;
   const c=Math.cos(a),s=Math.sin(a),p=Math.cos(b),q=Math.sin(b);
 
-  const available=Math.max(120,sceneBottom-sceneTop);
-  const scale=Math.min(w*.134,available*.126);
-  const centerX=w*.50;
-  const centerY=sceneTop+available*.57;
-  const rowY=Math.max(sceneTop+scale*.48,centerY-scale*3);
+  // Fit the projected board and letter row between the two HUD panels.
+  const extent=(game.size-1)/2+.53;
+  const halfWidth=extent*(Math.abs(c)+Math.abs(s));
+  const planeHeight=halfWidth*Math.abs(q);
+  const bottom=showUnderside&&pitch<0?-1.55:-.90;
+  const yEdges=[bottom,3.35].map(y=>(1.4-y*(1-blend))*p);
+  const top=Math.min(...yEdges)-planeHeight-blend*(game.level.letters.length?1.12:0);
+  const low=Math.max(...yEdges)+planeHeight;
+  const mirrorSpace=game.level.art?.reflection&&c<0?(1-blend)*36:0;
+  const spaceTop=sceneTop+mirrorSpace;
+  const available=Math.max(32,sceneBottom-spaceTop);
+  const scale=Math.min((sceneRight-sceneLeft-18)/(2*halfWidth),available/(low-top));
+  const centerX=(sceneLeft+sceneRight)/2;
+  const centerY=spaceTop+(available-(top+low)*scale)/2;
+  const rowY=centerY+(top+.51)*scale;
   const [leapX,leapZ]=game.level.leap;
   const vx=leapX*c+leapZ*s, vz=leapZ*c-leapX*s;
   const leapArrow=Math.abs(vx)>Math.abs(vz) ? vx>0?'→':'←' : vz>0?'↓':'↑';
@@ -1344,6 +1401,18 @@ function drawVoxelPond({ctx,w,h,sceneTop,sceneBottom,game,now,yaw,pitch,blend,is
     if(alpha>.005) cube(placed.x,top,placed.z,material,y===tier?turnAngle:0,{tier:y,x,z});
     offsetX=offsetY=0;
     if(tile.letter) continue;
+    if(y===tier && (tile.type==='water'||tile.type==='socket') && !isFlat && blend<.35) {
+      const pin=project(placed.x-.29,top+.035,placed.z-.29);
+      queue.push({depth:pin.depth+.9,alpha:1,paint(){
+        const radius=Math.max(6,scale*.113);
+        ctx.beginPath();ctx.arc(pin.x,pin.y,radius,0,Math.PI*2);
+        ctx.fillStyle='#153650';ctx.fill();
+        ctx.strokeStyle='#ffdc87';ctx.lineWidth=1.2;ctx.stroke();
+        ctx.font=`bold ${radius*1.52}px system-ui`;
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillStyle='#ffdc87';ctx.fillText('↻',pin.x,pin.y);
+      }});
+    }
     const open=game.currentExit(x,y,z,isFlat);
     const flow=open||(game.level.upper&&(tile.type==='water'||tile.type==='launch')&&tile.flow?tile.flow:null);
     if(flow) {
@@ -1595,23 +1664,40 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
 
 // beyond-stone/app.js
 (() => {
-  let stageIndex=voxelStages.findIndex(stage=>stage.key===document.body.dataset.stage);
+  const requestedDebug=new URLSearchParams(location.search).get('debug');
+  const debugMatch=document.body.dataset.debugEnabled==='true'&&/^(lower|middle|upper)-([12])$/.exec(requestedDebug??'');
+  let stageIndex=debugMatch?voxelStages.findIndex(stage=>stage.key===debugMatch[1]):0;
   const clearedGates=new Set();
   const secondRunKey='koi-shift-second-journey';
-  let secondJourney=false;
-  try { secondJourney=localStorage.getItem(secondRunKey)==='unlocked'; } catch {}
-  const debugReturn=document.body.dataset.journey==='return';
+  let secondJourney=debugMatch?.[2]==='2';
+  if(!debugMatch) {
+    try { secondJourney=localStorage.getItem(secondRunKey)==='unlocked'; } catch {}
+  }
   function stageFor(index) {
     const stage=voxelStages[index];
-    return (secondJourney||debugReturn)&&stage.returnStage?stage.returnStage:stage;
+    return secondJourney&&stage.returnStage?stage.returnStage:stage;
   }
   let game=createVoxelPond(stageFor(stageIndex));
   const openingLine=()=>secondJourney&&game.level.story?.returning?game.level.story.returning:game.level.opening;
-  const canLookBeneath=()=>(secondJourney||debugReturn)&&!!game.level.art?.underside;
+  const canLookBeneath=()=>secondJourney&&!!game.level.art?.underside;
   const canEnterTimeGate=()=>game.state.won&&game.level.key==='upper'&&
     ['lower','middle','upper'].every(key=>clearedGates.has(key));
   const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
   const message=document.getElementById('message'), shutter=document.getElementById('shutter');
+  const storyPanel=document.getElementById('chapter-story');
+  const sidePanels=matchMedia('(min-width: 1000px) and (min-height: 480px)');
+  const compactScreen=matchMedia('(max-width: 640px)');
+  const chapterNarrative=document.getElementById('chapter-narrative');
+  const discoveries=document.getElementById('chapter-discoveries');
+  const foundStories=new Set();
+  function revealStory(text) {
+    if(!text||foundStories.has(text)) return;
+    foundStories.add(text);
+    const line=document.createElement('p');
+    line.textContent=text;
+    discoveries.append(line);
+    storyPanel.open=true;
+  }
   message.textContent=openingLine();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const colors={'#0284c7':'#cc872c','#7dd3fc':'#ffc84e','#bae6fd':'#ffe7a3','#e0f2fe':'#fff4cf','#38bdf8':'#f3a840'};
@@ -1733,6 +1819,14 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
   document.getElementById('turn-left').addEventListener('click',()=>turnView(-1));
   document.getElementById('turn-right').addEventListener('click',()=>turnView(1));
 
+  const knownWords=['FISH','FIT','SHIFT','HIT'];
+  function explainInactiveWord(word,targets) {
+    if(knownWords.some(known=>known!==word&&known.startsWith(word))) return false;
+    announce(knownWords.includes(word)
+      ? `${word} is readable here. This gate responds to ${targets.join(' or ')}.`
+      : `${word} does not activate this gate. Look for ${targets.join(' or ')}.`);
+    return true;
+  }
   function selectUpper(glyph,delay=0) {
     const s=game.state,words=game.level.words;
     if(s.won||s.armed||drag) return;
@@ -1755,14 +1849,13 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
         opened:'The gate opens.',
         'return-first':'This word will matter when you return through time.',
         'look-beneath':'Something is hidden beneath the cube. Use Look beneath first.',
-        armed:'If Heaven allows only one loong, then let there be none.'
+        armed:'Press SHIFT again or tap Strike to cut the beam.'
       };
       if(outcome==='opened') cue('bridge');
       if(outcome==='armed') cancelRoute();
       announce(copy[outcome]);
     } else if(!words.some(item=>item.w.startsWith(text))) {
-      selection=words.some(item=>item.w[0]===glyph)?[slot]:[];
-      announce('That did not make a word. Read neighboring letters from left to right.');
+      if(explainInactiveWord(text,words.map(item=>item.w))) selection=[];
     }
     update();
   }
@@ -1774,10 +1867,6 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
     const slots=game.projectedLetters(direction);
     const slot=slots.find(item=>item.letter===glyph);
     if(!slot) return;
-    if(!selection.length && glyph!==target[0]) {
-      announce('Start at the first letter of the word you see.');
-      return;
-    }
     if(selection.at(-1)?.letter===glyph) {
       selection.pop();
       update();
@@ -1800,7 +1889,10 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
         return;
       }
       pending={direction,first:selection[0].column};
-      if(game.level.fitTile) game.state.shifted=true;
+      if(game.level.fitTile) {
+        game.state.shifted=true;
+        revealStory(game.level.story?.reflection);
+      }
       if(!pointer) {
         const rect=letterButtons.get(glyph).getBoundingClientRect();
         followPointer({clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2});
@@ -1809,8 +1901,7 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
       cancelRoute();
       announce(game.level.story?.fit||'FISH selected. Choose a glowing pool on the middle tier.');
     } else if(!target.startsWith(word)) {
-      selection=glyph===target[0]?[slot]:[];
-      announce('That sequence did not make a word. Read the neighboring letters again.');
+      if(explainInactiveWord(word,[target])) selection=[];
     }
     update();
   }
@@ -1844,6 +1935,9 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
   underside.addEventListener('click',()=>{
     if(!canLookBeneath()||flat()||game.state.won) return;
     orbitPitch=orbitPitch<0?.43:-quarter;
+    if(game.level.story?.underside) {
+      announce(orbitPitch<0?(game.state.eaten?'Return to the surface and connect the route to the gate.':'Return to the surface, then find FISH and feed.'):openingLine());
+    }
     update();
   });
   function loadStage(index) {
@@ -1857,7 +1951,9 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
   timeGate.addEventListener('click',()=>{
     if(!canEnterTimeGate()) return;
     secondJourney=true;
-    try { localStorage.setItem(secondRunKey,'unlocked'); } catch {}
+    if(!debugMatch) {
+      try { localStorage.setItem(secondRunKey,'unlocked'); } catch {}
+    }
     clearedGates.clear();
     loadStage(voxelStages.findIndex(stage=>stage.key==='lower'));
   });
@@ -1876,15 +1972,19 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
     return flat()?'Step 4/5 · Close SHIFT (back to 3D), then press ↻ Turn water layer.':'Step 4/5 · Press ↻ Turn water layer until its arrow points at the gold takeoff tile. The koi rides along.';
   }
   const strikeBtn=document.getElementById('strike'),river=document.getElementById('river'),gorge=document.querySelector('.gorge');
+  function undersideLine() {
+    const {story}=game.level;
+    return game.state.eaten?story?.undersideAfter??story?.underside:story?.underside;
+  }
   function upperHint() {
     const s=game.state,{x,y,z}=s.koi,l=game.level.launch;
     if(s.armed||s.won) return null;
     if(x===l.x&&y===l.y&&z===l.z&&!s.opened) return 'The gate does not stir. It wants to be asked.';
     if(gateReady) return 'The takeoff stone glows. Beyond the gap, Heaven waits.';
-    if(s.seen) return 'That crimson crescent... it was never a monster. Heaven allows only one loong—unless a word says otherwise.';
+    if(s.seen) return 'Turn the view to read HIT and sever the beam.';
     if(s.opened) return 'The gate has opened. The river has not yet found its way to it.';
     if(y===tier) return 'The eddy turns beneath you, patient as the moon.';
-    if(flat()) return 'Flattened, the cube lies open. Its letters read true only from the right side.';
+    if(flat()) return game.level.story?.flatten??'Flattened, the cube lies open. Its letters read true only from the right side.';
     return game.level.opening;
   }
   function upperTip() {
@@ -1901,6 +2001,7 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
   strikeBtn.addEventListener('click',strike);
   function update() {
     const {eaten,won,forged,koi}=game.state;
+    if(chapterNarrative.textContent!==game.level.chapter) chapterNarrative.textContent=game.level.chapter;
     const strong=!!eaten||game.level.startsGrown;
     document.getElementById('chapter-title').textContent='KOI SHIFT · '+game.level.title.toUpperCase()+(game.level.upper?' · VIEW: '+(flat()?['+Z','+X','-Z','-X'][((direction%4)+4)%4]:pitch<-.9?'-Y':'+Y'):'');
     strikeBtn.hidden=!(game.state.armed&&!game.state.struck);
@@ -1933,8 +2034,8 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
     underside.setAttribute('aria-pressed',String(orbitPitch<0));
     const turnTierButton=document.getElementById('turn-tier');
     turnTierButton.hidden=flat()||won;
-    turnTierButton.textContent=game.level.fitTile||game.level.upper?'↻ Turn water layer':'↻ Teal tier';
-    turnTierButton.setAttribute('aria-label',game.level.fitTile?'Turn the water layer clockwise':'Turn teal water tier clockwise');
+    turnTierButton.textContent='↻ Turn water layer';
+    turnTierButton.setAttribute('aria-label','Turn the water layer clockwise');
     carriedFish.hidden=!pending;
     carriedFish.src=pending&&game.level.fitTile?clawPreview:goldFish.src;
     const wordGoal=document.getElementById('word-goal');
@@ -1953,8 +2054,8 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
       :game.level.fitTile?mirrorHint()
       :game.level.currentHint?game.level.currentHint
       :flat()?forged?'Swim along shared water edges in 2D.':'Turn the view. Tap or trace a word from left to right.'
-      :orbitPitch<0&&game.level.story?.underside?game.level.story.underside
-      :eaten?'Drag teal water sideways or press [ / ] to turn the tier.':'Drag to look around · Tap amber or open SHIFT to read.';
+      :orbitPitch<0&&undersideLine()?'Return to the pond when ready.'
+      :eaten?(game.level.story?.turn??'Drag a ↻ tile sideways to turn the water layer.'):'Drag to look around · Tap amber or open SHIFT to read.';
     if(game.level.upper) {
       const sig=[won,game.state.armed,game.state.opened,game.state.seen,gateReady,koi.y===tier,flat(),atLaunch].join();
       if(sig!==lastSig) { lastSig=sig; announce(upperHint()); }
@@ -1981,6 +2082,7 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
       if(!flat()) pending=null;
       if(flat()&&!game.state.won) cue('shutter');
       if(!game.state.won) announce(droppedWord?(game.level.fitTile?'Claw placement cancelled. Spell FIT again.':'Shutter closed. No fish was placed.')
+        :flat()&&game.level.story?.flatten&&!game.state.forged&&!game.state.opened?game.level.story.flatten
         :game.level.upper?upperHint()
         :game.level.fitTile?mirrorHint()
         :game.level.currentHint?game.level.currentHint
@@ -2002,6 +2104,9 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
     clearStroke();
     cancelRoute();
     game.reset();
+    foundStories.clear();
+    discoveries.replaceChildren();
+    storyPanel.open=!compactScreen.matches;
     struckAt=-Infinity;ended=false;lastSig='';held=false;locked=false;previousFlat=false;flash=-1000;jumpAt=-1000;shiftAt=-Infinity;
     drag=null;direction=0;yaw=orbitYaw=0;pitch=orbitPitch=.43;selection=[];pending=null;swimMotion=null;sliceMotion=null;
     announce(openingLine());
@@ -2032,27 +2137,27 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
     }
     if(result==='victory') {
       clearedGates.add(game.level.key);
+      revealStory(game.level.victory);
       jumpAt=performance.now();
       cue('gate');
     }
     const copy={
       unfitted:'Fit the claw into the socket first.',
       sealed:'The gate does not stir. It wants to be asked.',
-      'against-current':'The current pushes back. This pool lets go only the way its arrow points.',
+      'against-current':game.level.story?.current??'The current pushes back. This pool lets go only the way its arrow points.',
       weak:'The gap needs a leap. Eat the gold fish to gain strength.',
       blocked:'Stone, not water. The pale links show where pools truly meet.',
       covered:'From above, only stone lies here.',
       'depth-blocked':'That water lies at another depth. Flatten the world to cross it.',
       edge:'You reached the edge.',
-      victory:canEnterTimeGate()?game.level.victory+' A gate through time opens behind you.':game.level.victory
+      victory:canEnterTimeGate()?'Enter the Time Gate to return to the falls.':'Gate crossed.'
     };
     const ledge=game.level.launch;
     const tile=game.state.koi;
     if(result==='swam'&&!flat()&&tile.x===ledge.x-1&&tile.z===ledge.z&&tile.y!==ledge.y) {
       announce('The next water tile is higher. Hold SHIFT to join the two edges.');
     } else if(result==='ate') {
-      const firstGrowth=game.state.eaten===1 && game.level.story?.growth;
-      announce(firstGrowth?firstGrowth+' '+bridgeHint():'The koi grew stronger. '+bridgeHint());
+      announce(canLookBeneath()?'Your scales have turned gold. Use Look beneath to compare the tail.':bridgeHint());
     }
     else if(copy[result]) announce(copy[result]);
     update();
@@ -2227,17 +2332,23 @@ function drawVoxelEnding(ctx,w,h,now,te,fade,reducedMotion) {
     const te=game.state.struck?(reduced.matches?7:(now-struckAt)/1000):0, fade=te?1-clamp((te-3)/2,0,1):1;
     river.style.opacity=te?clamp((te-3)/2,0,1):0;gorge.style.opacity=fade;letterLayer.style.opacity=fade;
     if(game.level.upper&&canLookBeneath()&&!game.state.seen&&!flat()&&pitch<-.9&&!game.state.won) {
-      game.revealAncestor();announce('That crimson crescent... it was never a monster.');update();
+      game.revealAncestor();revealStory(game.level.story?.recognition);update();
     }
+    if(canLookBeneath()&&!flat()&&pitch<-.9&&!game.state.won) revealStory(undersideLine());
     ({targets,blockFaces}=drawVoxelPond({
-      ctx,w,h,sceneTop:topHud.offsetTop+topHud.offsetHeight+8,sceneBottom:bottomHud.offsetTop-8,
+      ctx,w,h,
+      sceneLeft:sidePanels.matches?topHud.offsetLeft+topHud.offsetWidth+6:0,
+      sceneRight:sidePanels.matches?bottomHud.offsetLeft-6:w,
+      sceneTop:sidePanels.matches?10:topHud.offsetTop+topHud.offsetHeight+6,
+      sceneBottom:sidePanels.matches?h-10:bottomHud.offsetTop-6,
       game,now,yaw,pitch,blend,isFlat:flat(),direction,turnAngle:sliceAngle(now),koi:koiPosition(now),
       sprites,letterButtons,pending,gateReady,jumpAt,shiftAt,showUnderside:canLookBeneath(),reducedMotion:reduced.matches,fade,struck:game.state.struck,te
     }));
     if(te) drawVoxelEnding(ctx,w,h,now,te,fade,reduced.matches);
-    if(te>6.5&&!ended) { ended=true;announce('No gates, no grids—only the endless river.'); }
+    if(te>6.5&&!ended) { ended=true;revealStory('No gates, no grids—only the endless river.');announce('The river flows free.'); }
     requestAnimationFrame(frame);
   }
+  storyPanel.open=!compactScreen.matches;
   update();
   requestAnimationFrame(frame);
 })();

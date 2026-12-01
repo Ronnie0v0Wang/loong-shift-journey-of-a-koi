@@ -14,6 +14,16 @@ Drag to orbit in 3D. A tier turn carries its water, lettering, fish, and current
 
 ## Unlock and feedback
 
-Clear Lower, Middle, and Upper Gate in one campaign, then enter the Time Gate at Upper Gate to return to Lower Gate. The unlock is saved in the current browser. Independent return entries let developers inspect a chapter without earning the campaign unlock.
+Clear Lower, Middle, and Upper Gate in one campaign, then enter the Time Gate at Upper Gate to return to Lower Gate. The unlock is saved in the current browser. The developer URL parameter can open a fresh board for any gate and journey.
 
 Give players the word they are trying to find, show the current action on screen, and highlight only valid placement tiles. Let players cancel a carried object or an armed strike and retry. A wrong tier turn can be reversed. Replaying a chapter resets its puzzle state.
+
+## Teach the rules through the scene
+
+At Lower Gate, the shutter reveals joined pool edges and the koi can cross between heights. Every turnable water tile carries the same gold ↻ stamp as the turn button. At Middle Gate, the reed leaf gives the current a direction and the arrows show which edge the koi can leave through. The stamp identifies the turning layer and the arrows show its current.
+
+On the return, Lower Gate asks the player to inspect the tail before and after feeding. Middle Gate relates the carried claw to the loss visible in the mirror. Upper Gate uses the shared crescent to identify the ancestor and gives the player a reason to use HIT.
+
+## Story and clues
+
+Each gate has a fixed Story panel shared by both journeys. The Clue shows the immediate goal or action feedback. Return discoveries appear beneath the original story when the player observes the tail, spells FIT at the mirror, or recognizes the ancestor. Discoveries stay available while the player continues solving the current gate.

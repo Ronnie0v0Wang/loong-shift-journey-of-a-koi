@@ -10,22 +10,17 @@
 
 ## Build and play
 
-Run the default build to update the offline campaign in `index.html`. Use a stage key to build an independent entry. The return flag loads the return variant for that entry without granting the campaign unlock.
+Run `python3 scripts/build.py` to update the offline campaign in `index.html`. Use `python3 scripts/build.py --check` to verify it. Use one `debug` parameter to open a fresh board for any gate and journey.
 
-```sh
-python3 scripts/build.py
-python3 scripts/build.py --stage lower
-python3 scripts/build.py --stage middle
-python3 scripts/build.py --stage upper
-python3 scripts/build.py --stage lower --return-journey
-python3 scripts/build.py --stage middle --return-journey
-python3 scripts/build.py --stage upper --return-journey
-python3 scripts/build.py --check
-```
+| Gate | First journey | Return journey |
+| --- | --- | --- |
+| Lower Gate | `?debug=lower-1` | `?debug=lower-2` |
+| Middle Gate | `?debug=middle-1` | `?debug=middle-2` |
+| Upper Gate | `?debug=upper-1` | `?debug=upper-2` |
 
-[Lower Gate return](../prototypes/lower-gate-return.html) · [Middle Gate return](../prototypes/middle-gate-return.html) · [Upper Gate return](../prototypes/upper-gate-return.html)
+For example, open `index.html?debug=middle-2` in a browser. The debug selection overrides the saved journey for that session and leaves the saved campaign unlock intact. Build with `--release` to disable the URL parameter.
 
-Register new chapters in `src/levels/voxel/registry.js`. Keep the puzzle layout in the base stage and use its `returnStage` for the changes specific to the return. When testing Middle Gate, verify that both variants require FIT and that only the return shows the ancestor's reflection.
+Register new chapters in `src/levels/voxel/registry.js`. Keep the puzzle layout in the base stage and use its `returnStage` for return-specific discoveries. Both Middle Gate variants require FIT. The ancestor's reflection appears on the return journey.
 
 ## Inspect assets independently
 

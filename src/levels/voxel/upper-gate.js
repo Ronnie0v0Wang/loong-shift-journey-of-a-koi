@@ -1,8 +1,13 @@
 const upperStage={
   key:'upper',title:'Upper Gate',upper:true,
-  opening:'The last gate hangs sealed in the thunder. Something here is written in stone.',
+  chapter:"Thunder rolls above the last seal. The rain the reed beds are waiting for gathers beyond the golden gate.",
+  opening:'Read SHIFT in the amber stones to open the seal.',
   victory:'The Shift is complete; Heaven allows only one loong.',
   currentHint:'The current will not carry you there. Perhaps the river only needs turning.',
+  story:{
+    flatten:'In the shutter, separate pools meet at their edges. Follow the arrows to find where the river can carry you.',
+    current:'The current carries the koi only through the arrowed edge. Turn the ↻ layer to point it at the next pool.'
+  },
   startsGrown:true,sealed:true,
   words:[{w:'SHIFT',dir:2}],
   art:{grownKoi:2,
@@ -19,6 +24,10 @@ const upperStage={
 
 upperStage.returnStage={
   ...upperStage,
-  opening:'The gate is sealed again. Look beneath the cube before you choose how to cross.',
+  opening:'The seal is back. The tail and claw you found belonged to someone. Look beneath the cube to learn who.',
+  story:{
+    ...upperStage.story,
+    recognition:'Your crescent matches the captive serpent. The tail and claw came from your ancestor. The beam is still drawing power into the pearl.'
+  },
   words:[...upperStage.words,{w:'HIT',dir:1}]
 };

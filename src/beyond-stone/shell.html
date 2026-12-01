@@ -6,7 +6,7 @@
 <title>Koi Shift — Loong Gates</title>
 <!-- BEYOND_STONE_STYLES -->
 </head>
-<body data-stage="lower">
+<body data-debug-enabled="true">
 <div class="gorge" aria-hidden="true"></div>
 <div id="river" aria-hidden="true"></div>
 <canvas id="scene" aria-label="Voxel pond"></canvas>
@@ -14,7 +14,12 @@
 <section class="hud tl" aria-label="Level status">
   <h1 id="chapter-title"></h1>
   <div class="row"><span id="size" class="tag">Young Koi</span><div><button id="sound" type="button" aria-label="Game sound"></button> <button id="reset" type="button">Reset</button></div></div>
-  <p id="message" role="status"></p>
+  <details id="chapter-story" open>
+    <summary>Story</summary>
+    <p id="chapter-narrative"></p>
+    <div id="chapter-discoveries" aria-live="polite"></div>
+  </details>
+  <div class="clue"><span class="clue-label">Clue</span><p id="message" role="status"></p></div>
 </section>
 <section class="hud bc" aria-label="Shutter and movement controls">
   <button id="time-gate" type="button" class="sh" hidden>Enter the Time Gate</button>

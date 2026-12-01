@@ -1,21 +1,38 @@
 (() => {
-  let stageIndex=voxelStages.findIndex(stage=>stage.key===document.body.dataset.stage);
+  const requestedDebug=new URLSearchParams(location.search).get('debug');
+  const debugMatch=document.body.dataset.debugEnabled==='true'&&/^(lower|middle|upper)-([12])$/.exec(requestedDebug??'');
+  let stageIndex=debugMatch?voxelStages.findIndex(stage=>stage.key===debugMatch[1]):0;
   const clearedGates=new Set();
   const secondRunKey='koi-shift-second-journey';
-  let secondJourney=false;
-  try { secondJourney=localStorage.getItem(secondRunKey)==='unlocked'; } catch {}
-  const debugReturn=document.body.dataset.journey==='return';
+  let secondJourney=debugMatch?.[2]==='2';
+  if(!debugMatch) {
+    try { secondJourney=localStorage.getItem(secondRunKey)==='unlocked'; } catch {}
+  }
   function stageFor(index) {
     const stage=voxelStages[index];
-    return (secondJourney||debugReturn)&&stage.returnStage?stage.returnStage:stage;
+    return secondJourney&&stage.returnStage?stage.returnStage:stage;
   }
   let game=createVoxelPond(stageFor(stageIndex));
   const openingLine=()=>secondJourney&&game.level.story?.returning?game.level.story.returning:game.level.opening;
-  const canLookBeneath=()=>(secondJourney||debugReturn)&&!!game.level.art?.underside;
+  const canLookBeneath=()=>secondJourney&&!!game.level.art?.underside;
   const canEnterTimeGate=()=>game.state.won&&game.level.key==='upper'&&
     ['lower','middle','upper'].every(key=>clearedGates.has(key));
   const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
   const message=document.getElementById('message'), shutter=document.getElementById('shutter');
+  const storyPanel=document.getElementById('chapter-story');
+  const sidePanels=matchMedia('(min-width: 1000px) and (min-height: 480px)');
+  const compactScreen=matchMedia('(max-width: 640px)');
+  const chapterNarrative=document.getElementById('chapter-narrative');
+  const discoveries=document.getElementById('chapter-discoveries');
+  const foundStories=new Set();
+  function revealStory(text) {
+    if(!text||foundStories.has(text)) return;
+    foundStories.add(text);
+    const line=document.createElement('p');
+    line.textContent=text;
+    discoveries.append(line);
+    storyPanel.open=true;
+  }
   message.textContent=openingLine();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const colors={'#0284c7':'#cc872c','#7dd3fc':'#ffc84e','#bae6fd':'#ffe7a3','#e0f2fe':'#fff4cf','#38bdf8':'#f3a840'};
@@ -137,6 +154,14 @@
   document.getElementById('turn-left').addEventListener('click',()=>turnView(-1));
   document.getElementById('turn-right').addEventListener('click',()=>turnView(1));
 
+  const knownWords=['FISH','FIT','SHIFT','HIT'];
+  function explainInactiveWord(word,targets) {
+    if(knownWords.some(known=>known!==word&&known.startsWith(word))) return false;
+    announce(knownWords.includes(word)
+      ? `${word} is readable here. This gate responds to ${targets.join(' or ')}.`
+      : `${word} does not activate this gate. Look for ${targets.join(' or ')}.`);
+    return true;
+  }
   function selectUpper(glyph,delay=0) {
     const s=game.state,words=game.level.words;
     if(s.won||s.armed||drag) return;
@@ -159,14 +184,13 @@
         opened:'The gate opens.',
         'return-first':'This word will matter when you return through time.',
         'look-beneath':'Something is hidden beneath the cube. Use Look beneath first.',
-        armed:'If Heaven allows only one loong, then let there be none.'
+        armed:'Press SHIFT again or tap Strike to cut the beam.'
       };
       if(outcome==='opened') cue('bridge');
       if(outcome==='armed') cancelRoute();
       announce(copy[outcome]);
     } else if(!words.some(item=>item.w.startsWith(text))) {
-      selection=words.some(item=>item.w[0]===glyph)?[slot]:[];
-      announce('That did not make a word. Read neighboring letters from left to right.');
+      if(explainInactiveWord(text,words.map(item=>item.w))) selection=[];
     }
     update();
   }
@@ -178,10 +202,6 @@
     const slots=game.projectedLetters(direction);
     const slot=slots.find(item=>item.letter===glyph);
     if(!slot) return;
-    if(!selection.length && glyph!==target[0]) {
-      announce('Start at the first letter of the word you see.');
-      return;
-    }
     if(selection.at(-1)?.letter===glyph) {
       selection.pop();
       update();
@@ -204,7 +224,10 @@
         return;
       }
       pending={direction,first:selection[0].column};
-      if(game.level.fitTile) game.state.shifted=true;
+      if(game.level.fitTile) {
+        game.state.shifted=true;
+        revealStory(game.level.story?.reflection);
+      }
       if(!pointer) {
         const rect=letterButtons.get(glyph).getBoundingClientRect();
         followPointer({clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2});
@@ -213,8 +236,7 @@
       cancelRoute();
       announce(game.level.story?.fit||'FISH selected. Choose a glowing pool on the middle tier.');
     } else if(!target.startsWith(word)) {
-      selection=glyph===target[0]?[slot]:[];
-      announce('That sequence did not make a word. Read the neighboring letters again.');
+      if(explainInactiveWord(word,[target])) selection=[];
     }
     update();
   }
@@ -248,6 +270,9 @@
   underside.addEventListener('click',()=>{
     if(!canLookBeneath()||flat()||game.state.won) return;
     orbitPitch=orbitPitch<0?.43:-quarter;
+    if(game.level.story?.underside) {
+      announce(orbitPitch<0?(game.state.eaten?'Return to the surface and connect the route to the gate.':'Return to the surface, then find FISH and feed.'):openingLine());
+    }
     update();
   });
   function loadStage(index) {
@@ -261,7 +286,9 @@
   timeGate.addEventListener('click',()=>{
     if(!canEnterTimeGate()) return;
     secondJourney=true;
-    try { localStorage.setItem(secondRunKey,'unlocked'); } catch {}
+    if(!debugMatch) {
+      try { localStorage.setItem(secondRunKey,'unlocked'); } catch {}
+    }
     clearedGates.clear();
     loadStage(voxelStages.findIndex(stage=>stage.key==='lower'));
   });
@@ -280,15 +307,19 @@
     return flat()?'Step 4/5 · Close SHIFT (back to 3D), then press ↻ Turn water layer.':'Step 4/5 · Press ↻ Turn water layer until its arrow points at the gold takeoff tile. The koi rides along.';
   }
   const strikeBtn=document.getElementById('strike'),river=document.getElementById('river'),gorge=document.querySelector('.gorge');
+  function undersideLine() {
+    const {story}=game.level;
+    return game.state.eaten?story?.undersideAfter??story?.underside:story?.underside;
+  }
   function upperHint() {
     const s=game.state,{x,y,z}=s.koi,l=game.level.launch;
     if(s.armed||s.won) return null;
     if(x===l.x&&y===l.y&&z===l.z&&!s.opened) return 'The gate does not stir. It wants to be asked.';
     if(gateReady) return 'The takeoff stone glows. Beyond the gap, Heaven waits.';
-    if(s.seen) return 'That crimson crescent... it was never a monster. Heaven allows only one loong—unless a word says otherwise.';
+    if(s.seen) return 'Turn the view to read HIT and sever the beam.';
     if(s.opened) return 'The gate has opened. The river has not yet found its way to it.';
     if(y===tier) return 'The eddy turns beneath you, patient as the moon.';
-    if(flat()) return 'Flattened, the cube lies open. Its letters read true only from the right side.';
+    if(flat()) return game.level.story?.flatten??'Flattened, the cube lies open. Its letters read true only from the right side.';
     return game.level.opening;
   }
   function upperTip() {
@@ -305,6 +336,7 @@
   strikeBtn.addEventListener('click',strike);
   function update() {
     const {eaten,won,forged,koi}=game.state;
+    if(chapterNarrative.textContent!==game.level.chapter) chapterNarrative.textContent=game.level.chapter;
     const strong=!!eaten||game.level.startsGrown;
     document.getElementById('chapter-title').textContent='KOI SHIFT · '+game.level.title.toUpperCase()+(game.level.upper?' · VIEW: '+(flat()?['+Z','+X','-Z','-X'][((direction%4)+4)%4]:pitch<-.9?'-Y':'+Y'):'');
     strikeBtn.hidden=!(game.state.armed&&!game.state.struck);
@@ -337,8 +369,8 @@
     underside.setAttribute('aria-pressed',String(orbitPitch<0));
     const turnTierButton=document.getElementById('turn-tier');
     turnTierButton.hidden=flat()||won;
-    turnTierButton.textContent=game.level.fitTile||game.level.upper?'↻ Turn water layer':'↻ Teal tier';
-    turnTierButton.setAttribute('aria-label',game.level.fitTile?'Turn the water layer clockwise':'Turn teal water tier clockwise');
+    turnTierButton.textContent='↻ Turn water layer';
+    turnTierButton.setAttribute('aria-label','Turn the water layer clockwise');
     carriedFish.hidden=!pending;
     carriedFish.src=pending&&game.level.fitTile?clawPreview:goldFish.src;
     const wordGoal=document.getElementById('word-goal');
@@ -357,8 +389,8 @@
       :game.level.fitTile?mirrorHint()
       :game.level.currentHint?game.level.currentHint
       :flat()?forged?'Swim along shared water edges in 2D.':'Turn the view. Tap or trace a word from left to right.'
-      :orbitPitch<0&&game.level.story?.underside?game.level.story.underside
-      :eaten?'Drag teal water sideways or press [ / ] to turn the tier.':'Drag to look around · Tap amber or open SHIFT to read.';
+      :orbitPitch<0&&undersideLine()?'Return to the pond when ready.'
+      :eaten?(game.level.story?.turn??'Drag a ↻ tile sideways to turn the water layer.'):'Drag to look around · Tap amber or open SHIFT to read.';
     if(game.level.upper) {
       const sig=[won,game.state.armed,game.state.opened,game.state.seen,gateReady,koi.y===tier,flat(),atLaunch].join();
       if(sig!==lastSig) { lastSig=sig; announce(upperHint()); }
@@ -385,6 +417,7 @@
       if(!flat()) pending=null;
       if(flat()&&!game.state.won) cue('shutter');
       if(!game.state.won) announce(droppedWord?(game.level.fitTile?'Claw placement cancelled. Spell FIT again.':'Shutter closed. No fish was placed.')
+        :flat()&&game.level.story?.flatten&&!game.state.forged&&!game.state.opened?game.level.story.flatten
         :game.level.upper?upperHint()
         :game.level.fitTile?mirrorHint()
         :game.level.currentHint?game.level.currentHint
@@ -406,6 +439,9 @@
     clearStroke();
     cancelRoute();
     game.reset();
+    foundStories.clear();
+    discoveries.replaceChildren();
+    storyPanel.open=!compactScreen.matches;
     struckAt=-Infinity;ended=false;lastSig='';held=false;locked=false;previousFlat=false;flash=-1000;jumpAt=-1000;shiftAt=-Infinity;
     drag=null;direction=0;yaw=orbitYaw=0;pitch=orbitPitch=.43;selection=[];pending=null;swimMotion=null;sliceMotion=null;
     announce(openingLine());
@@ -436,27 +472,27 @@
     }
     if(result==='victory') {
       clearedGates.add(game.level.key);
+      revealStory(game.level.victory);
       jumpAt=performance.now();
       cue('gate');
     }
     const copy={
       unfitted:'Fit the claw into the socket first.',
       sealed:'The gate does not stir. It wants to be asked.',
-      'against-current':'The current pushes back. This pool lets go only the way its arrow points.',
+      'against-current':game.level.story?.current??'The current pushes back. This pool lets go only the way its arrow points.',
       weak:'The gap needs a leap. Eat the gold fish to gain strength.',
       blocked:'Stone, not water. The pale links show where pools truly meet.',
       covered:'From above, only stone lies here.',
       'depth-blocked':'That water lies at another depth. Flatten the world to cross it.',
       edge:'You reached the edge.',
-      victory:canEnterTimeGate()?game.level.victory+' A gate through time opens behind you.':game.level.victory
+      victory:canEnterTimeGate()?'Enter the Time Gate to return to the falls.':'Gate crossed.'
     };
     const ledge=game.level.launch;
     const tile=game.state.koi;
     if(result==='swam'&&!flat()&&tile.x===ledge.x-1&&tile.z===ledge.z&&tile.y!==ledge.y) {
       announce('The next water tile is higher. Hold SHIFT to join the two edges.');
     } else if(result==='ate') {
-      const firstGrowth=game.state.eaten===1 && game.level.story?.growth;
-      announce(firstGrowth?firstGrowth+' '+bridgeHint():'The koi grew stronger. '+bridgeHint());
+      announce(canLookBeneath()?'Your scales have turned gold. Use Look beneath to compare the tail.':bridgeHint());
     }
     else if(copy[result]) announce(copy[result]);
     update();
@@ -631,17 +667,23 @@
     const te=game.state.struck?(reduced.matches?7:(now-struckAt)/1000):0, fade=te?1-clamp((te-3)/2,0,1):1;
     river.style.opacity=te?clamp((te-3)/2,0,1):0;gorge.style.opacity=fade;letterLayer.style.opacity=fade;
     if(game.level.upper&&canLookBeneath()&&!game.state.seen&&!flat()&&pitch<-.9&&!game.state.won) {
-      game.revealAncestor();announce('That crimson crescent... it was never a monster.');update();
+      game.revealAncestor();revealStory(game.level.story?.recognition);update();
     }
+    if(canLookBeneath()&&!flat()&&pitch<-.9&&!game.state.won) revealStory(undersideLine());
     ({targets,blockFaces}=drawVoxelPond({
-      ctx,w,h,sceneTop:topHud.offsetTop+topHud.offsetHeight+8,sceneBottom:bottomHud.offsetTop-8,
+      ctx,w,h,
+      sceneLeft:sidePanels.matches?topHud.offsetLeft+topHud.offsetWidth+6:0,
+      sceneRight:sidePanels.matches?bottomHud.offsetLeft-6:w,
+      sceneTop:sidePanels.matches?10:topHud.offsetTop+topHud.offsetHeight+6,
+      sceneBottom:sidePanels.matches?h-10:bottomHud.offsetTop-6,
       game,now,yaw,pitch,blend,isFlat:flat(),direction,turnAngle:sliceAngle(now),koi:koiPosition(now),
       sprites,letterButtons,pending,gateReady,jumpAt,shiftAt,showUnderside:canLookBeneath(),reducedMotion:reduced.matches,fade,struck:game.state.struck,te
     }));
     if(te) drawVoxelEnding(ctx,w,h,now,te,fade,reduced.matches);
-    if(te>6.5&&!ended) { ended=true;announce('No gates, no grids—only the endless river.'); }
+    if(te>6.5&&!ended) { ended=true;revealStory('No gates, no grids—only the endless river.');announce('The river flows free.'); }
     requestAnimationFrame(frame);
   }
+  storyPanel.open=!compactScreen.matches;
   update();
   requestAnimationFrame(frame);
 })();
