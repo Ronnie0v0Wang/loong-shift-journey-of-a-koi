@@ -1,6 +1,12 @@
-# KOI SHIFT
+# Koi Shift: The Three Gates
 
-A koi climbs three gates to become a Loong. Turn the voxel pond, read letters through the SHIFT shutter, and reshape the current.
+The river used to reach the reeds. Now their roots are dry, and a little koi can see the mud where it once swam.
+
+Its grandmother used to tell a story about an ancestor who leapt through three gates and became a Loong. In her telling, the rain always came back. That’s the part the little koi remembers as it heads upstream.
+
+At the first gate, it’s too hungry to jump. At the second gate, the current pushes the little koi back toward the bank it just left. At the third, it finds a sealed gate and starts to wonder why Grandmother always ended the story there.
+
+Turn the world to find words hidden in the landscape, then use them to change the river. And if you find your way back to the falls, take a look beneath the pond. There’s a part of the story you haven’t heard yet.
 
 [Start at the Lower Gate](index.html) and continue through all three gates. Enter the Time Gate after the three-gate journey to unlock Look beneath.
 
